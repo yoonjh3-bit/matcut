@@ -1,6 +1,6 @@
 function projectSnapshot(){
  const id=crypto.randomUUID()
- return {...purposeFields(),id,history:1,fields:values(),media:media.map(m=>m.f),track,voice:mode(),ratio:$('ratio').selectedIndex,duration:duration(),data:structuredClone(data),sample,at:Date.now(),muted}
+ return {...purposeFields(),id,history:1,fields:values(),cutStyle:$('cutStyle').value,miniLines:miniLines?.slice(),media:media.map(m=>m.f),track,voice:mode(),ratio:$('ratio').selectedIndex,duration:duration(),data:structuredClone(data),sample,at:Date.now(),muted}
 }
 async function goPro(action='home'){
  pause()
@@ -85,3 +85,4 @@ async function linkedProjects(bar){
  }
  }
 }
+
