@@ -335,6 +335,103 @@ $('social').onclick=()=>{
  }finally{if(encoder.state!=='closed')encoder.close()}
 }
 })()
+</script><script>
+;(()=>{
+ const types=['없음','디졸브','밀어내기','와이프','줌 인','빛 번짐']
+ const skins=[
+ ['기본 강조','#fff',''],['숯빛 박스','#fff','#161411e8'],['바닐라','#271e19','#fff3da'],['레몬','#1c190c','#ffdf43'],['고추장','#fff','#b62e1d'],['바질','#fff','#215847'],['블루베리','#fff','#353c86'],['복숭아','#632522','#ffc2aa'],['흰 테두리','#201915','', '#fff'],['골드 라인','#ffe38a','','#281809']]
+ const base={effect:0,speed:.5,skin:0}
+ let cfg={...base},stopAt=0
+ const snap=purposeFields,load=restore,afterImage=back,paintText=g.fillText.bind(g),ordinaryPause=pause,oldTick=tick
+ purposeFields=()=>({...snap(),style38:{...cfg}})
+ restore=function(item){cfg={...base,...item?.style38};refresh38();return load(item)}
+ pause=function(){stopAt=0;ordinaryPause()}
+ tick=function(now){if(stopAt&&playing&&(now-start)/1000>=stopAt){const end=stopAt;seek(end);return}oldTick(now)}
+ $('capt').insertAdjacentHTML('beforebegin',`
+ <style>
+ #style38,#skins38{display:grid;gap:9px}
+ #style38 .picks,#skins38 .picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ #skins38 .picks{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #desk .picks button{min-width:0;min-height:44px;font-size:14px;border-radius:10px;padding:7px 2px}
+ #desk #skins38 button{font-size:13px;white-space:normal;line-height:1.3;border:2px solid transparent}
+ #desk #skins38 button[aria-pressed=true]{outline:2px solid #d94b20;outline-offset:1px}
+ #style38 select{width:96px;padding:6px;font-size:15px}
+ #style38 button#test38{min-height:42px;font-size:14px;background:#ffeadf;color:#973212;border:0}
+ #desk .note38{font-size:12px;color:#61564e;line-height:1.6}
+ @media(max-width:430px){#skins38 .picks{grid-template-columns:repeat(3,minmax(0,1fr))}}
+ </style>
+ <div id="style38"><div class="row between"><b>장면 전환</b><select aria-label="전환 시간" id="speed38"><option value=".3">0.3초</option><option value=".5">0.5초</option><option value=".8">0.8초</option></select></div>
+ <div class="picks">${types.map(n=>'<button>'+n+'</button>').join('')}</div>
+ <button id="test38">▷ 전환 미리보기</button><small class="note38">모든 컷에 적용돼. 다음 컷이 영상이면 어둡게 전환하고, 짧은 컷은 전환 시간을 줄여.</small></div>`)
+ $('capt').insertAdjacentHTML('afterend',`<div id="skins38"><b>자막 디자인</b><div class="picks">${skins.map(([n,fg,bg,outline])=>'<button style="background:'+(bg||'#463c32')+';color:'+fg+';'+(outline?'text-shadow:1px 1px '+outline+',-1px -1px '+outline+';':'')+'">'+n+'</button>').join('')}</div><small class="note38">디자인을 고르면 자막이 켜져. 문구는 대본 탭에서 수정해.</small></div>`)
+ const effects=$$('#style38 .picks button'),fonts=$$('#skins38 .picks button')
+ function refresh38(){
+ effects.forEach((b,i)=>b.setAttribute('aria-pressed',i===cfg.effect))
+ fonts.forEach((b,i)=>b.setAttribute('aria-pressed',i===cfg.skin))
+ $('speed38').selectedIndex=[.3,.5,.8].indexOf(cfg.speed)
+ }
+ refresh38()
+ effects.forEach((b,i)=>b.onclick=()=>{pause();cfg.effect=i;refresh38();draw()})
+ $('speed38').onchange=e=>{cfg.speed=+e.target.value;pause();draw()}
+ fonts.forEach((b,i)=>b.onclick=()=>{
+ pause();cfg.skin=i
+ if($('cutStyle').value==='plain'){$('cutStyle').value='full';$('cutStyle').onchange()}
+ refresh38();draw()
+ if(innerWidth<721)$('stage').scrollIntoView({behavior:'smooth',block:'center'})
+ })
+ g.fillText=function(str,x,y,max){
+ if(x!==540||max!==970||!cfg.skin||!skins[cfg.skin])return paintText(...arguments)
+ const [,fg,bg,outline]=skins[cfg.skin],fs=parseFloat(g.font.match(/[\d.]+px/)?.[0])||70
+ g.save();g.shadowColor='transparent';g.shadowBlur=0;g.shadowOffsetY=0
+ if(bg){
+ const pad=Math.min(32,fs*.33),w=Math.min(max,g.measureText(str).width)+2*pad,h=fs*1.16
+ g.fillStyle=bg;g.beginPath();g.roundRect(x-w/2,y-h/2,w,h,Math.min(18,h/4));g.fill()
+ }
+ if(outline){g.lineJoin='round';g.strokeStyle=outline;g.lineWidth=fs*.13;g.strokeText(str,x,y,max)}
+ g.fillStyle=fg;paintText(str,x,y,max);g.restore()
+ }
+ function segment(){
+ const a=window.matcutLengths?.()
+ if(a){let s=0;for(let i=0;i<a.length;i++){if(t<s+a[i]||i===a.length-1)return [i,s,a[i],i+1];s+=a[i]}}
+ const count=pace?media.length:Math.max(5,media.length),span=duration()/count,j=Math.min(count-1,Math.floor(t/span))
+ return [j%media.length,j*span,span,j+1<count?(j+1)%media.length:media.length]
+ }
+ $('test38').onclick=()=>{
+ if(media.length<2)return toast('사진이나 영상을 두 개 이상 넣어 줘.')
+ let [,s,len,next]=segment()
+ if(next>=media.length){s=0;len=window.matcutLengths?.()?.[0]||pace||duration()/Math.max(5,media.length)}
+ const cut=s+len
+ seek(Math.max(s,cut-1.1));toggle()
+ if(playing)stopAt=Math.min(duration()-.01,cut+.55)
+ if(innerWidth<721)$('stage').scrollIntoView({behavior:'smooth',block:'center'})
+ }
+ const buffer=document.createElement('canvas')
+ back=function(el){
+ afterImage(el)
+ if(!cfg.effect||media.length<2||t>=duration())return
+ const [idx,s,len,next]=segment(),H=c.height,W=1080
+ const span=Math.min(cfg.speed,len*.8),phase=(t-s-len+span)/span
+ if(phase<=0||next>=media.length||idx===next)return
+ const p=phase*phase*(3-2*phase),m=media[next],img=m.el
+ g.save()
+ if(!img.naturalWidth||!img.naturalHeight){
+ g.fillStyle=cfg.effect===5?'#fff6de':'#100e0d';g.globalAlpha=p;g.fillRect(0,0,W,H);g.restore();return
+ }
+ const box=framing(img.naturalWidth,img.naturalHeight,H,m.view||baseView(),0)
+ if(cfg.effect===2){
+ if(buffer.width!==W||buffer.height!==H){buffer.width=W;buffer.height=H}
+ buffer.getContext('2d').drawImage(c,0,0)
+ g.drawImage(buffer,-Math.round(W*p),0)
+ g.translate(W-Math.round(W*p),0)
+ }else if(cfg.effect===3){g.beginPath();g.rect(0,0,W*p,H);g.clip()}
+ else if(cfg.effect===4){g.translate(W/2,H/2);g.scale(1+.28*(1-p),1+.28*(1-p));g.translate(-W/2,-H/2);g.globalAlpha=p}
+ else g.globalAlpha=p
+ g.filter=fx[look];g.drawImage(img,box.x,box.y,box.w,box.h);g.filter='none'
+ if(look){g.globalCompositeOperation=['','soft-light','screen','multiply'][look];g.fillStyle=['','#ffac6780','#ad702536','#7fcbea55'][look];g.fillRect(0,0,W,H)}
+ g.restore()
+ if(cfg.effect===5){g.save();g.globalAlpha=.85*Math.sin(Math.PI*p);g.fillStyle='#fff5e5';g.fillRect(0,0,W,H);g.restore()}
+ }
+})()
 </script><script src="quick.js?v=301"></script><script>
 document.addEventListener('DOMContentLoaded',()=>{
  $('timeline').insertAdjacentHTML('beforebegin',`
@@ -593,7 +690,7 @@ function clean(){gen++;urls.forEach(s=>URL.revokeObjectURL(s));urls=[]}
 page=function(k){clean();home.hidden=true;ht.classList.remove('active');const r=oldPage(k);if(!k)requestAnimationFrame(guideLayout);return r}
 const names37=['사진','맛집','스타일','음성','대본','게시']
 const music37=document.querySelector('[data-music]').parentElement,pace37=document.querySelector('[data-pace]').parentElement
-const lanes=[[$('shoot'),$('timeline'),$('filmCuts'),pace37,$('total'),$('hint')],[],[$('trio'),$('looks'),$('capt'),$('finish')],[music37,$('mx')],[],[$('kit')]]
+const lanes=[[$('shoot'),$('timeline'),$('filmCuts'),pace37,$('total'),$('hint')],[],[$('trio'),$('style38'),$('capt'),$('skins38'),$('looks'),$('finish')],[music37,$('mx')],[],[$('kit')]]
 desk.insertAdjacentHTML('afterbegin','<div id="steps37">'+names37.map(n=>'<button>'+n+'</button>').join('')+'</div>')
 $('sections').hidden=true
 const heading=desk.querySelector('h2')
@@ -664,7 +761,7 @@ picker.onchange=async()=>{const files=Array.from(picker.files);picker.value='';i
  $('launch37').append(b)
 })
 const guide=installGuide
-installGuide=()=>{guide();modal.querySelector('h2').textContent='맛컷 스튜디오 3.7'}
+installGuide=()=>{guide();modal.querySelector('h2').textContent='맛컷 스튜디오 3.8'}
 if(!location.hash&&!sessionStorage.getItem('quickDraft'))showHome()
 })
 
@@ -676,6 +773,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  for(let i=1;i<=60;i++)sel.add(new Option(i+'초',i))
  const oldIndex=mediaIndex,oldPhase=shotPhase,oldSkip=skip,oldFit=fit,oldThumbs=thumbs,oldView=updateView,oldRestore=restore,oldSnap=purposeFields
  let custom=false
+ window.matcutLengths=()=>custom?media.map(m=>m.sec):null
  const eligible=()=>media.length>0&&media.length<=60&&media.every(m=>!m.el.pause)
  const total=()=>media.reduce((s,m)=>s+(m.sec||1),0)
  const startAt=i=>media.slice(0,i).reduce((s,m)=>s+m.sec,0)
