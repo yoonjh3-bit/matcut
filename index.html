@@ -21,6 +21,65 @@ select.compact{padding-right:28px}.chunk p{word-break:keep-all} .chunk p:focus{o
 <div class="row controls"><span id=timer></span><div class=row><button class=plain data-i=prev aria-label="이전 장면" onclick="skip(-1)"></button><button id=play class="play primary" aria-label="재생" onclick="toggle()"></button><button class=plain data-i=next aria-label="다음 장면" onclick="skip(1)"></button></div><button class=plain id=sound aria-label="소리 전환"></button></div>
 <div class="row between voice"><b class=row style="font-size:14px" data-i=mic>내레이션</b><select id=voice aria-label="내레이션"><option>음성 없음</option><option>한국어 미리듣기</option><option>내레이션 파일</option></select></div><input type=file accept="audio/*,.mp3,.wav,.m4a" hidden id=audiofile><div id=voiceinfo></div><small id=voiceStatus role=status></small><div class=ttsBar><button id=freeVoice class=primary>무료 AI 음성 만들기</button><button id=directMP3>파일 불러오기</button></div><button class=wide id=advanced data-i=film onclick="goPro('edit')">음악 · 타임라인 편집</button><small style="display:block;margin-top:8px">현재 작업을 9:16 고급 편집 프로젝트로 복사해. 기기 음성은 제외돼.</small></article>
 <article class=output><div class="row between"><h2 data-i=doc>생성 콘텐츠</h2><button class="plain compact" data-i=copy onclick="copyText(allText())">전체 복사</button></div><div class=tabs><button>대본</button><button>자막</button><button>장면 구성</button><button>게시글</button></div><div id=results></div><button class=wide id=copy></button><button class="wide accent" onclick="brief()">제작 의뢰서 작성</button></article></div></section>
-<section id=list hidden></section></main><dialog id=modal></dialog><div hidden id=toast role=status></div><script src=voice.js></script><script src=shared.js></script><script src="app.js?v=310"></script><script src="film.js?v=301"></script><script src="quick.js?v=301"></script></html>
+<section id=list hidden></section></main><dialog id=modal></dialog><div hidden id=toast role=status></div><script src=voice.js></script><script src=shared.js></script><script src="app.js?v=310"></script><script src="film.js?v=301"></script><script src="quick.js?v=301"></script><script>
+document.addEventListener('DOMContentLoaded',()=>{
+ $('timeline').insertAdjacentHTML('beforebegin',`
+ <style>
+ #trio{margin:14px 0;padding:14px;border:1px solid #85796d55;border-radius:16px}
+ #trio .styles{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:10px 0}
+ #trio button{min-height:44px;font-size:13px;padding:6px;white-space:normal;line-height:1.55;border-radius:10px}
+ #trio button[aria-pressed=true]{background:#ffb490;color:#241910}
+ #trio small{display:block;font-size:11px;color:inherit;opacity:.85}
+ #trio p{font-size:13px;line-height:1.6;margin:6px 0;overflow-wrap:anywhere}
+ #trio footer{display:flex;gap:6px}#trio footer button{flex:1}
+ </style>
+ <section id="trio"><b>세 가지 버전 비교</b>
+ <div class="styles"><button>감성형<small>빈티지 · 선셋</small></button><button>바이럴형<small>필름 · 산책</small></button><button>정보형<small>원본 · 무음악</small></button></div>
+ <p id="variantNote" aria-live="polite"></p>
+ <footer><button id="original">원래 편집 복원</button><button id="keepStyle">이 버전 이력 저장</button></footer></section>`)
+ const opts=$$('#trio .styles button')
+ let base=null
+ function state(i){
+ opts.forEach((b,k)=>b.setAttribute('aria-pressed',k===i))
+ $('original').disabled=$('keepStyle').disabled=!base
+ $('variantNote').textContent=!base?'스타일을 누르면 바로 재생돼. 내레이션이 켜져 있으면 영상 길이를 유지해.':duration()+'초 · '+captions()[0]+(mode()?' · 내레이션 길이 설정 유지':'')
+ }
+ function reset(){base=null;state(-1)}
+ reset()
+ function capture(){return {views:media.map(m=>m.view),look,tune,pace,muted,len:duration(),style:$('cutStyle').value,mini:miniLines,sub:data[1],title:data[3][0],y:subtitleY,tab}}
+ function apply(v,i){
+ pause();changes=[];look=v.look;tune=v.tune;pace=v.pace;muted=v.muted;audio.muted=muted
+ media.forEach((m,k)=>m.view=v.views[k])
+ addLen(v.len);$('length').value=v.len;$('progress').max=v.len
+ $('cutStyle').value=v.style;miniLines=v.mini;data[1]=v.sub;data[3][0]=v.title;subtitleY=v.y;tab=v.tab
+ fit();cutInfo();render();seek(0);state(i)
+ }
+ opts.forEach((b,i)=>b.onclick=()=>{
+ if(!media.length)return toast('먼저 사진이나 영상을 추가해 줘.')
+ const [n,m,f,a,l,p,q]=values(),d=m.split(/[,，]/)[0]||n
+ if(!n)return toast('상호명을 입력해 줘.')
+ if(!base)base=capture()
+ const join=(...args)=>args.filter(Boolean).join(' · ')
+ const sub=[
+ [q||join(l,n),d,f||m||n,a||l||n,join(n,p)],
+ [d+' 어때요?',f||q||d,m||n,p||a||l||n,join(n,'저장해 두세요')],
+ [join(n,l),m?'메뉴 · '+m:n,p?'가격 · '+p:f||d,a||q||f||n,join(l,n,p)]
+ ][i]
+ apply({...base,sub,style:'full',mini:null,title:join(sub[0],i===2?m:n),tab:1,
+ len:mode()?duration():[20,10,15][i],pace:0,look:[2,1,0][i],tune:[2,1,0][i],y:[.72,.56,.72][i],
+ views:base.views.map((v,k)=>({...v||baseView(),auto:false,m:['out',k%2?'out':'in','still'][i]}))},i)
+ toggle()
+ })
+ $('original').onclick=()=>{if(base){apply(base,-1);reset()}}
+ $('keepStyle').onclick=()=>{if(base){pause();save(1)}}
+ const previousRestore=restore,previousThumbs=thumbs
+ restore=function(...args){reset();return previousRestore(...args)}
+ thumbs=function(...args){reset();return previousThumbs(...args)}
+ for(const id of ['fields','shop','purpose'])$(id).addEventListener('input',reset)
+ const previousGenerate=generate
+ generate=function(...args){reset();return previousGenerate(...args)}
+})
+</script></html>
+
 
 
