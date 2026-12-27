@@ -393,6 +393,114 @@ document.addEventListener('DOMContentLoaded',()=>{
  const previousGenerate=generate
  generate=function(...args){reset();return previousGenerate(...args)}
 })
+</script><script>
+;(()=>{
+document.querySelector('#studio .title').insertAdjacentHTML('afterend',`
+<style>
+#recoverBar,.findRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;background:#fffaf4;border:1px solid #e8dfd5;border-radius:14px;padding:8px 12px;color:#47372b;font-size:13px}
+#recoverBar span{flex:1;min-width:120px;overflow-wrap:anywhere;line-height:1.5}
+#recoverBar button,.findRow button,.clone36{background:#302920;color:white;padding:9px 12px;border-radius:10px;font-size:13px;min-height:42px}
+#recoverBar button:disabled{opacity:.5}
+.findRow input{min-width:130px;flex:1;font-size:16px;background:white}
+.findRow small{font-size:13px}
+#report36{padding:14px;border-radius:12px;background:#f6f3ee;color:#332e29;font-size:14px;line-height:1.6}
+#report36 ul{margin:6px 0;padding-left:19px;color:#8d3917}
+#report36 button{margin:5px 4px 0 0;padding:9px;font-size:14px;min-height:42px}
+#list article.hidden36{display:none!important}
+</style>
+<div id="recoverBar"><span id="autos">이 브라우저에 최근 작업 1개 자동 저장</span><button id="draft36" disabled>임시본 열기</button></div>`)
+const key='quick-autosave-v36',get=()=>exchange('items','get',key),status=s=>$('autos').textContent=s
+let timer,dirty=false,loading=0,rev=0,chain=Promise.resolve(),last='',ids=new WeakMap(),next=0
+const fileId=f=>{if(!f||typeof f!=='object')return f;if(!ids.has(f))ids.set(f,++next);return ids.get(f)}
+function stamp(){return JSON.stringify([values(),purposeFields(),data,media.map(m=>fileId(m.f)),fileId(track),duration(),mode(),muted,miniLines,$('cutStyle').value,$('ratio').selectedIndex])}
+function report(item){$('draft36').disabled=!item;status(item?'임시 저장 · '+(item.fields[0]||'이름 없는 작업')+' · '+new Date(item.at).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}):'이 브라우저에 최근 작업 1개 자동 저장')}
+get().then(x=>{if(!rev)report(x)}).catch(()=>status('임시 저장소에 접근할 수 없어.'))
+function flush(){
+ clearTimeout(timer)
+ if(!dirty||loading||!data)return chain
+ dirty=false
+ const x=projectSnapshot(),id=++rev
+ x.history=3;x.id=key;x.recordId=recordId
+ chain=chain.then(()=>exchange('items','put',key,x)).then(()=>{if(id===rev)report(x)}).catch(()=>{if(id===rev){dirty=true;status('임시 저장 실패 · 기기 저장 공간을 확인해 줘.')}})
+ return chain
+}
+function check(){
+ if(loading||!data)return
+ const s=stamp()
+ if(s===last)return
+ last=s;dirty=true;rev++;status('임시 저장 중…');clearTimeout(timer);timer=setTimeout(flush,750)
+}
+const load=restore,importFiles=loadMedia,oldTrack=setTrack
+restore=function(item){
+ flush();const id=++loading
+ const result=load(item)
+ return Promise.resolve(result).finally(()=>{if(loading===id){loading=0;last=stamp()}})
+}
+loadMedia=async function(...args){await importFiles(...args);if(!loading)check()}
+setTrack=function(f){oldTrack(f);if(f?.name!=='우아라_예시.mp3')setTimeout(check,0);else if(!loading&&!dirty)last=stamp()}
+for(const event of ['input','change','click','pointerup'])document.addEventListener(event,e=>{
+ if(!e.target.closest('#studio,#modal')||e.target.closest('#recoverBar')||!data)return
+ if(!last&&!loading&&e.type==='click')last=stamp()
+ setTimeout(check,0)
+},true)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()})
+window.addEventListener('pagehide',flush)
+$('draft36').onclick=async()=>{
+ pause()
+ try{
+ await flush()
+ const x=await get();if(!x)return report(null)
+ popup('최근 임시본','<p><b>'+esc(x.fields[0]||'이름 없는 작업')+'</b><br>'+new Date(x.at).toLocaleString('ko-KR')+' · '+x.media.length+'컷 · '+x.duration+'초</p><p>불러오면 현재 편집 화면이 바뀌어. 임시본은 이 브라우저에서 다음 편집으로 교체돼. 보관하려면 맛집 저장을 눌러 줘.</p><button class="wide primary" id="resume36">임시본 이어서 편집</button><button class=wide id="discard36">임시본 삭제</button>')
+ $('resume36').onclick=async()=>{
+ modal.close();await restore(x);recordId=x.recordId||null;muted=!!x.muted;buttons();last=stamp();toast('임시본을 불러왔어.')
+ }
+ $('discard36').onclick=async()=>{if(!confirm('최근 임시본 하나만 삭제할까?'))return
+ clearTimeout(timer);dirty=false;rev++;await chain;await exchange('items','delete',key);report(null);modal.close()}
+ }catch{status('임시본을 불러올 수 없어.')}
+}
+const showExport=exportsMenu
+exportsMenu=function(){
+ showExport()
+ const issues=[],sampleCount=media.filter(m=>typeof m.f==='string').length,hasFile=mode()===2&&track&&!muted,cut=hasFile&&audio.duration>duration()+.05
+ if(!media.length)issues.push('사진이나 영상이 없어.')
+ if(sampleCount)issues.push('예시 사진 '+sampleCount+'장이 포함돼.')
+ if(!values()[0])issues.push('상호명이 비어 있어.')
+ if($('cutStyle').value==='plain')issues.push('영상에 자막이 표시되지 않아.')
+ if(muted)issues.push('전체 음소거가 켜져 있어.')
+ else if(mode()===1)issues.push('기기 음성은 미리듣기 전용이라 영상에 들어가지 않아.')
+ else if(mode()===2&&(!track||audio.error||!Number.isFinite(audio.duration)))issues.push('음성 파일이 없거나 길이를 확인할 수 없어.')
+ else if(!hasFile&&!tune)issues.push('음성·음악 없이 저장돼.')
+ if(cut)issues.push('음성 끝 '+(audio.duration-duration()).toFixed(1)+'초가 잘려.')
+ if(!format())issues.push('이 브라우저에서 영상 저장을 지원하지 않아.')
+ modal.querySelector('p').remove()
+ modal.querySelector('[role=alert]')?.remove()
+ modal.firstElementChild.insertAdjacentHTML('afterend','<div id="report36"><b>저장 전 확인 · '+media.length+'컷 · '+duration()+'초 · '+c.width+' × '+c.height+'</b>'+(issues.length?'<ul>'+issues.map(s=>'<li>'+s+'</li>').join('')+'</ul>':'<div>확인된 경고 없음</div>')+(cut&&audio.duration<=60?'<button id="fix36">음성 길이에 맞추기</button>':'')+'<button id="audio36">믹서 열기</button></div>')
+ if($('fix36'))$('fix36').onclick=()=>{modal.close();$('alignVoice').click();check();exportsMenu()}
+ $('audio36').onclick=()=>{modal.close();$('mx').open=true;$('mx').scrollIntoView({block:'center'})}
+}
+const listPage=page
+page=async function(k){
+ await listPage(k)
+ if(!k||$('list').hidden||!$('list').querySelector('.title')||$('query36'))return
+ const rows=$$('#list article.record').filter(a=>a.querySelector('button')?.textContent==='불러오기')
+ if(!rows.length)return
+ $('list').querySelector('.title').after(Object.assign(document.createElement('div'),{className:'findRow',innerHTML:'<input type="search" id="query36" aria-label="기록 검색" placeholder="상호 · 메뉴 · 지역 검색"><small id="hits36"></small><button id="clear36">지우기</button>'}))
+ const norm=s=>s.toLowerCase().replace(/\s/g,'')
+ const names=rows.map(a=>norm(a.querySelector('h2').textContent+' '+a.querySelector('p').textContent))
+ function search(){const tokens=$('query36').value.trim().toLowerCase().split(/\s+/);let n=0
+ rows.forEach((a,i)=>{const match=tokens.every(v=>names[i].includes(v));a.classList.toggle('hidden36',!match);if(match&&!a.hidden)n++})
+ $('hits36').textContent=n+'건'
+ }
+ $('query36').oninput=search;$('clear36').onclick=()=>{$('query36').value='';search()};search()
+ $('diary')?.parentElement.addEventListener('click',()=>queueMicrotask(()=>{if($('query36'))search()}))
+ rows.forEach(a=>{
+ const open=a.querySelector('button'),clone=document.createElement('button')
+ clone.className='clone36';clone.textContent='복사해서 편집'
+ clone.onclick=()=>{open.click();recordId=null;toast('복사본이야. 맛집 저장을 누르면 별도 항목으로 저장돼.')}
+ a.append(' ',clone)
+ })
+}
+})()
 </script></html>
 
 
