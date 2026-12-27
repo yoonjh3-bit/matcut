@@ -501,6 +501,241 @@ page=async function(k){
  })
 }
 })()
+</script><script>
+document.addEventListener('DOMContentLoaded',()=>{
+const root=$('studio')
+root.insertAdjacentHTML('beforebegin',`
+<style>
+body{background:#f8f6f1}
+nav{gap:clamp(4px,1vw,18px)}
+nav button{padding-inline:4px;white-space:nowrap}
+#home37{padding:25px 0 56px}
+#hero37{position:relative;isolation:isolate;overflow:hidden;background:#201b17;border-radius:26px;padding:clamp(32px,4.5vw,68px);color:#fff}
+#hero37:before,#hero37:after{content:"";position:absolute;inset:0;z-index:-1}
+#hero37:before{left:34%;background:url(0.jpg) center 53% / cover}
+#hero37:after{background:linear-gradient(95deg,#1d1916 34%,#1d1916e8 42%,transparent 78%)}
+#hero37 h1{color:white;font-size:clamp(36px,4vw,56px);line-height:1.16;letter-spacing:-.065em;margin:19px 0 16px}
+#hero37 p{margin:0 0 29px;color:#f4e7da;font-size:16px;line-height:1.6;word-break:keep-all}
+#hero37 small{font:700 12px system-ui;letter-spacing:.17em;color:#ffb58a}
+#hero37 button{padding:14px 20px;border-radius:14px;border:0;font-size:16px;min-height:52px}
+#hero37 #start37{background:#ff6438;color:#1a100c}
+#hero37 #empty37{background:#ffffff19;color:white;box-shadow:inset 0 0 0 1px #ffffff61}
+#hero37 #example37{position:absolute;right:20px;bottom:20px;background:#15100dcc;color:white;min-height:42px;font-size:14px;padding:10px 16px;border:1px solid #ffffff55;border-radius:30px}
+#home37 h2{font-size:23px;letter-spacing:-.05em}
+#home37 .between{margin:30px 0 12px}
+#home37 .between button{background:none;color:#853717;border:0;font-size:14px;padding:10px}
+#recent37,#launch37{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#recent37 button,#launch37 button{display:flex;text-align:left;align-items:center;gap:14px;background:#fff;padding:14px;min-width:0;border-radius:18px;white-space:normal;box-shadow:0 3px 12px #41210705}
+#home37 button:hover{box-shadow:0 0 0 2px #ea693a}
+#recent37 img,#recent37 video,#recent37 i,#launch37 i{width:76px;height:86px;object-fit:cover;border-radius:11px;flex:none;background:#f3e5dc}
+#home37 i{display:grid;place-items:center;font-style:normal;color:#ad421e}
+#home37 i svg{width:24px;height:24px}
+#recent37 span,#launch37 span{min-width:0;display:grid;gap:5px}
+#home37 span b{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:17px;letter-spacing:-.04em}
+#home37 span small{font-size:13px;color:#70655f;font-weight:500;line-height:1.45}
+#recent37 em{font-size:12px;font-weight:700;color:#ad421e;font-style:normal}
+#launch37 i{width:46px;height:46px}
+#launch37 button:nth-child(2) i{background:#e4eee4;color:#38604e}
+#launch37 button:nth-child(3) i{background:#eee9fb;color:#5c4991}
+#recent37 .none37{grid-column:1/-1;padding:22px 16px;border:1px dashed #d3c5b9;border-radius:16px;font-size:15px;line-height:1.6;color:#65584e}
+#desk{justify-content:flex-start;gap:14px}
+#more{border:0;box-shadow:none;padding:0}
+#more article{padding:0}
+#steps37{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:4px;background:#f4f1ec;border-radius:14px;gap:2px}
+#desk #steps37 button{padding:9px 0;font-size:14px;min-height:46px;border:0;background:none;color:#675b51;border-radius:10px}
+#desk #steps37 button[aria-pressed=true]{color:white;background:#302720}
+#desk .row #stats{white-space:nowrap}
+#studio .grid{align-items:start}
+#stage{position:sticky;top:12px}
+#next37{min-height:46px}
+#desk #trio{margin:0}
+#desk #fields{display:block}
+#desk #more input,#desk #more select{max-width:100%;min-width:0}
+#desk #more .row{flex-wrap:wrap}
+#desk #more #fields>.row{flex-wrap:nowrap}
+#desk #more .half{min-width:0}
+#desk #more select{height:auto;min-height:42px}
+@media(max-width:960px){#recent37,#launch37{grid-template-columns:repeat(2,minmax(0,1fr))}nav button{font-size:13px}}
+@media(max-width:720px){
+nav{gap:0}nav button{font-size:13px;padding-inline:2px}
+#home37{padding-top:14px}#hero37{padding:22px 18px 18px;border-radius:21px}
+#hero37:before{left:15%;background-position:50% 43%}
+#hero37:after{background:linear-gradient(90deg,#17100eeb 0%,#17100e94 48%,#17100e17 95%),linear-gradient(0deg,#19110eee,transparent 72%)}
+#hero37 small{font-size:10px}#hero37 h1{font-size:34px;margin:26px 0 12px}
+#hero37 p{font-size:14px;margin-bottom:20px;max-width:210px}
+#hero37 .row{gap:8px}#hero37 button{font-size:14px;min-height:46px;padding:12px 9px;flex:1}
+#hero37 #start37{flex:1.5}#hero37 #example37{font-size:12px;top:12px;bottom:auto;right:12px;min-height:38px;padding:7px 11px}
+#home37 .between{margin:18px 0 7px}#home37 h2{font-size:20px}
+#recent37,#launch37{grid-template-columns:1fr;gap:8px}
+#recent37 button,#launch37 button{padding:10px 12px;border-radius:14px}
+#recent37 img,#recent37 video,#recent37 i{width:65px;height:74px}
+#launch37 span{gap:1px}#home37 span b{font-size:16px}
+#stage{position:static}#studio .grid{align-items:stretch}
+#desk #steps37 button{font-size:13px;min-height:42px}
+#desk{gap:12px}
+}
+</style>
+<section id="home37" hidden>
+<div id="hero37"><small>MATCUT &nbsp; / &nbsp; STUDIO</small>
+<h1>오늘의 맛집을<br>한 편의 쇼츠로</h1>
+<p>사진과 영상을 고르면 첫 편집이 시작돼.</p>
+<div class="row"><button id="start37">＋ 앨범에서 시작</button><button id="empty37">빈 프로젝트</button></div>
+<button id="example37">▷ 우아라 예시</button></div>
+<div class="row between"><h2>최근 작업</h2><button id="all37">제작 이력 보기 ↗</button></div>
+<div id="recent37" aria-live="polite"></div>
+<div class="row between"><h2>바로 만들기</h2></div>
+<div id="launch37"></div></section>`)
+const home=$('home37'),desk=$('desk'),recent=$('recent37')
+document.querySelector('nav').insertAdjacentHTML('afterbegin','<button id="homeTab37">홈</button>')
+const ht=$('homeTab37'),oldPage=page,oldPane=pane
+let urls=[],gen=0,active=0
+function clean(){gen++;urls.forEach(s=>URL.revokeObjectURL(s));urls=[]}
+page=function(k){clean();home.hidden=true;ht.classList.remove('active');const r=oldPage(k);if(!k)requestAnimationFrame(guideLayout);return r}
+const names37=['사진','맛집','스타일','음성','대본','게시']
+const music37=document.querySelector('[data-music]').parentElement,pace37=document.querySelector('[data-pace]').parentElement
+const lanes=[[$('shoot'),$('timeline'),$('filmCuts'),pace37,$('total'),$('hint')],[],[$('trio'),$('looks'),$('capt'),$('finish')],[music37,$('mx')],[],[$('kit')]]
+desk.insertAdjacentHTML('afterbegin','<div id="steps37">'+names37.map(n=>'<button>'+n+'</button>').join('')+'</div>')
+$('sections').hidden=true
+const heading=desk.querySelector('h2')
+desk.append(...lanes.flat(),$('more'))
+desk.insertAdjacentHTML('beforeend','<button class="primary" id="next37"></button>')
+function step(n){
+ active=n
+ heading.textContent=['사진과 영상','맛집 정보 입력','스타일과 자막','음악과 내레이션','대본과 게시글','표지와 게시 도구'][n]
+ $$('#steps37 button').forEach((b,i)=>b.setAttribute('aria-pressed',i===n))
+ lanes.forEach((els,i)=>els.forEach(el=>el.hidden=i!==n))
+ const p=[-1,0,-1,1,2,-1][n]
+ $('more').hidden=p<0;if(p>=0)oldPane(p)
+ $('next37').textContent=n===5?'저장 전 확인 · 내보내기':'다음 · '+names37[n+1]+' →'
+ $('next37').hidden=n===1
+}
+pane=i=>step([1,3,4][i])
+$$('#steps37 button').forEach((b,i)=>b.onclick=()=>step(i))
+$('next37').onclick=()=>{if(active===5)return exportsMenu();step(active+1);desk.scrollIntoView({block:'start'})}
+let manualCaption=true
+$('cutStyle').addEventListener('change',()=>manualCaption=true)
+const generate37=generate
+generate=function(){if(!manualCaption&&values()[0]&&$('cutStyle').value==='plain'){$('cutStyle').value='full';cutInfo()}generate37();if(values()[0]){step(4);desk.scrollIntoView({block:'start'})}}
+const export37=exportsMenu
+exportsMenu=function(){export37();$('audio36')?.addEventListener('click',()=>{step(3);$('mx').scrollIntoView({block:'center'})})}
+const initial=fresh
+fresh=function(){manualCaption=false;step(0);initial()}
+step(0)
+function card(x){
+ const b=document.createElement('button'),file=x.media?.[0],kind=x.history===3?'임시본':x.history===1?'제작 이력':'저장한 맛집'
+ const pic=!file?document.createElement('i'):document.createElement(file.type?.startsWith('video')?'video':'img')
+ if(!file)pic.innerHTML=icon('film')
+ else{if(pic.tagName==='VIDEO'){pic.muted=true;pic.playsInline=true;pic.preload='metadata'}else pic.alt=''
+ if(typeof file==='string'){if(/^[0-3]\.jpg$/.test(file))pic.src=file}
+ else if(file instanceof Blob){const u=URL.createObjectURL(file);urls.push(u);pic.src=u}}
+ const info=document.createElement('span')
+ info.innerHTML='<em>'+kind+'</em><b>'+esc(x.fields[0]||'이름 없는 작업')+'</b><small>'+(x.media?.length||0)+'컷 · '+x.duration+'초 · '+new Date(x.at).toLocaleDateString('ko-KR')+'</small>'
+ b.append(pic,info)
+ b.onclick=async()=>{step(0);await restore(x);if(x.history===3)recordId=x.recordId||null;muted=!!x.muted;buttons();guideLayout()}
+ return b
+}
+async function renderRecent(){
+ clean();const id=gen
+ try{
+ const entries=(await db('getAll')).filter(x=>[0,1,3].includes(x.history)&&x.fields).sort((a,b)=>b.at-a.at)
+ if(id!==gen)return
+ recent.replaceChildren(...entries.slice(0,6).map(card))
+ if(!entries.length)recent.innerHTML='<div class="none37">아직 저장한 작업이 없어. 앨범에서 사진을 고르거나 우아라 예시로 먼저 둘러봐.</div>'
+ }catch{if(id===gen)recent.textContent='브라우저 저장소를 열 수 없어. 저장 권한을 확인해 줘.'}
+}
+function showHome(){
+ pause();root.hidden=true;$('list').hidden=true;home.hidden=false;nav.forEach(b=>b.classList.remove('active'));ht.classList.add('active')
+ window.scrollTo(0,0);renderRecent()
+}
+new MutationObserver(()=>{if(!home.hidden)renderRecent()}).observe($('autos'),{childList:true})
+ht.onclick=showHome
+$('all37').onclick=()=>page(2)
+$('empty37').onclick=()=>fresh()
+$('example37').onclick=()=>{step(0);restore()}
+const picker=document.createElement('input');picker.type='file';picker.hidden=true;picker.accept='image/*,video/*';picker.multiple=true;home.append(picker)
+$('start37').onclick=()=>picker.click()
+picker.onchange=async()=>{const files=Array.from(picker.files);picker.value='';if(!files.length)return
+ manualCaption=false;step(0);await restore({fields:labels.map(()=>''),media:[],sample:false,voice:0,cutStyle:'plain',duration:5});await loadMedia(files,true,true)
+}
+;[['썸네일 3종','표지 사진과 문구 고르기','film',5,'covers'],['맛집 성적표','다섯 항목을 평가하고 이미지로 저장','book',5,'ratings'],['SNS 글쓰기','인스타 · 쇼츠 · 블로그용 초안','panel',5,'social']].forEach(([title,desc,sym,n,id])=>{
+ const b=document.createElement('button')
+ b.innerHTML='<i>'+icon(sym)+'</i><span><b>'+title+'</b><small>'+desc+'</small></span>'
+ b.onclick=()=>{page(0);step(n);if(!media.length&&id==='covers'){step(0);return toast('먼저 사진이나 영상을 추가해 줘.')}$(id).click()}
+ $('launch37').append(b)
+})
+const guide=installGuide
+installGuide=()=>{guide();modal.querySelector('h2').textContent='맛컷 스튜디오 3.7'}
+if(!location.hash&&!sessionStorage.getItem('quickDraft'))showHome()
+})
+
+document.addEventListener('DOMContentLoaded',()=>{
+ const host=$('filmCuts')
+ host.insertAdjacentHTML('beforeend',`<div id="timing37" style="margin-top:12px"><div class="row between"><b id="selected37">선택한 사진</b><select aria-label="선택한 사진 길이" id="secs37" style="width:46%"></select></div><small id="timeInfo37" style="display:block;margin-top:6px;color:#695841;line-height:1.5"></small></div>`)
+ const sel=$('secs37'),info=$('timeInfo37')
+ sel.add(new Option('개별 길이 설정','0'))
+ for(let i=1;i<=60;i++)sel.add(new Option(i+'초',i))
+ const oldIndex=mediaIndex,oldPhase=shotPhase,oldSkip=skip,oldFit=fit,oldThumbs=thumbs,oldView=updateView,oldRestore=restore,oldSnap=purposeFields
+ let custom=false
+ const eligible=()=>media.length>0&&media.length<=60&&media.every(m=>!m.el.pause)
+ const total=()=>media.reduce((s,m)=>s+(m.sec||1),0)
+ const startAt=i=>media.slice(0,i).reduce((s,m)=>s+m.sec,0)
+ function show(){
+ $('timing37').hidden=!media.length
+ sel.disabled=!eligible()
+ $('selected37').textContent=eligible()?(mediaIndex()+1)+'번 사진 길이':'사진 전용'
+ sel.value=custom?currentShot()?.sec||0:0
+ info.textContent=custom?'개별 설정 · '+media.map(m=>m.sec+'초').join(' / ')+' · 총 '+total()+'초':eligible()?'사진을 눌러 시간을 바꿔 봐. 전체 길이나 스타일을 바꾸면 개별 설정이 해제돼.':'사진만 60장 이하일 때 개별 길이를 설정할 수 있어.'
+ }
+ function apply(){
+ if(custom&&(!eligible()||total()>60))custom=false
+ if(!custom)return
+ pace=0
+ for(const m of media)m.sec=m.sec||1
+ const n=total();addLen(n);$('length').value=n;$('progress').max=n
+ }
+ mediaIndex=function(){
+ if(!custom||!media.length)return oldIndex()
+ let e=0
+ for(let i=0;i<media.length;i++){e+=media[i].sec||1;if(t<e)return i}
+ return media.length-1
+ }
+ shotPhase=()=>custom&&currentShot()?Math.max(0,Math.min(1,(t-startAt(mediaIndex()))/currentShot().sec)):oldPhase()
+ skip=d=>custom?seek(startAt(Math.max(0,Math.min(media.length,mediaIndex()+d)))):oldSkip(d)
+ fit=function(){apply();oldFit();if(custom){mark('pace',-1);$('hint').textContent='사진별 길이 적용 중 · 자막 5개는 전체 시간에 균등 배치돼.'}show()}
+ updateView=function(){oldView();show()}
+ thumbs=function(){apply();oldThumbs();show()}
+ $('strip').addEventListener('click',e=>{
+ const thumb=e.target.closest('.thumb')
+ if(!custom||!thumb||e.target.closest('span'))return
+ const i=$$('#strip .thumb').indexOf(thumb)
+ if(i>=0){e.stopPropagation();seek(startAt(i))}
+ },true)
+ sel.onchange=()=>{
+ if(!eligible())return
+ const i=mediaIndex(),v=+sel.value
+ if(!v){custom=false;fit();seek(0);return}
+ const initial=pace||Math.max(1,Math.floor(duration()/media.length))
+ const arr=media.map((m,j)=>i===j?v:custom?m.sec:initial)
+ if(arr.reduce((a,b)=>a+b,0)>60){show();info.textContent='총 60초까지 가능해. 다른 컷을 먼저 줄여 줘.';return}
+ pause();media.forEach((m,j)=>m.sec=arr[j]);custom=true;fit();cutInfo();render();seek(startAt(i));show()
+ }
+ function reset(){custom=false}
+ $('length').addEventListener('change',reset,true)
+ document.addEventListener('click',e=>{if(e.target.closest('[data-pace],#trio .styles button,#alignVoice,#original'))reset()},true)
+ purposeFields=()=>({...oldSnap(),shotLengths:custom?media.map(m=>m.sec):null})
+ restore=async function(item){
+ custom=false
+ const p=oldRestore(item),id=version
+ await p
+ if(id!==version)return
+ const a=item?.shotLengths
+ if(eligible()&&Array.isArray(a)&&a.length===media.length&&a.every(n=>Number.isInteger(n)&&n>0)&&a.reduce((s,v)=>s+v,0)<=60){
+ media.forEach((m,i)=>m.sec=a[i]);custom=true;fit();render();seek(0)
+ }
+ show()
+ }
+ show()
+})
 </script></html>
 
 
