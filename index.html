@@ -100,6 +100,100 @@ select.compact{padding-right:28px}.chunk p{word-break:keep-all} .chunk p:focus{o
  }
  }
 })()
+</script><script>
+;(()=>{
+const metrics=['맛','가격 만족도','서비스','분위기','재방문 의사'],colors=['보정 끄기','메뉴로 추천','회·해산물','구이·고기','카페·디저트','채소·샐러드'],filters=['','','saturate(1.22) brightness(1.05) contrast(1.04)','saturate(1.19) sepia(.14) contrast(1.13)','brightness(1.1) saturate(1.08) contrast(.97)','saturate(1.25) brightness(1.04)'],raw=fx.slice()
+const opts=a=>a.map((x,i)=>'<option value="'+i+'">'+x+'</option>').join('')
+$('finish').insertAdjacentHTML('beforebegin',`
+<style>
+#kit{padding:14px;border-radius:16px;background:#f6f2eb;color:#302923}
+#kit .kitRow,#work .kitRow{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#kit select,#work select,#work input,#work textarea{min-width:0;max-width:100%;width:100%;border-radius:10px;border:1px solid #dad6d1;font-size:16px;background:white;color:#322e29;padding:9px}
+#kit select{width:58%}
+#kit button,#work button{flex:1;min-height:44px;border-radius:11px;background:#282421;color:white;font-size:13px;padding:8px 4px;white-space:normal}
+#kit button:first-child,#work button.primary{background:#ab441f;color:white}
+#kit small,#work small{display:block;line-height:1.6;color:#695c51;margin:8px 0;font-size:12px}
+#work label{display:block;font-size:14px;margin:12px 0 5px;color:#41362f;font-weight:600}
+#work canvas{display:block;width:100%;height:auto;border-radius:10px;margin:10px 0}
+#work .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#work .tiles button{width:100%}
+#work .stars{display:flex;gap:4px}
+#work .stars button{background:#f4f1ed;color:#564a40;font-size:16px}
+#work .stars button.lit{background:#ffd1a9;color:#6b3015}
+#work .stars button[aria-pressed=true]{background:#a73f18;color:white}
+#work textarea{line-height:1.55;height:34dvh;margin:10px 0}
+#work #cardPreview{width:min(100%,300px);margin:14px auto}
+#work .kitRow button[aria-pressed=true]{background:#ab441f}
+#work output{display:block;margin:10px 0;font-weight:bold}
+</style>
+<section id="kit"><div class="kitRow"><b>음식 색감</b><select aria-label="음식 색감" id="dishTone">${opts(colors)}</select></div>
+<small id="colorNote"></small><div class="kitRow"><button id="covers">썸네일 3종</button><button id="ratings">맛집 성적표</button><button id="social">SNS 글쓰기</button></div></section>`)
+let scores=[0,0,0,0,0],headline='',tone=0
+const snapshot=purposeFields,load=restore
+purposeFields=()=>({...snapshot(),kit:{scores:scores.slice(),headline,tone:$('dishTone').selectedIndex}})
+function color(){
+ const k=$('dishTone').selectedIndex,m=values()[1]||''
+ tone=k===1?(/카이센|사시미|연어|광어|초밥|해물|회덮|횟집|생선|참치|새우|회$/.test(m)?2:/고기|갈비|스테이크|타다키|구이|삼겹|한우|불고기/.test(m)?3:/커피|라떼|빵|디저트|케이크|빙수|크림/.test(m)?4:/샐러드|채소|포케/.test(m)?5:0):k
+ raw.forEach((v,i)=>fx[i]=tone?[v==='none'?'':v,filters[tone]].join(' ').trim():v)
+ $('colorNote').textContent=tone?(k===1?'메뉴 추천 · ':'')+colors[tone]+' 색감 적용 중 · 전체 컷':k===1?'메뉴와 일치하는 보정이 없어. 직접 골라 줘.':'기존 필터에 음식별 보정을 더할 수 있어.'
+}
+const tint=(ctx,h)=>{if(!tone||'filter' in ctx)return;ctx.save();ctx.fillStyle=['','','#0daaff16','#ff680022','#fff1e327','#50ed6618'][tone];ctx.fillRect(0,0,1080,h);ctx.restore()}
+if(!('filter' in g)){const image=g.drawImage.bind(g);g.drawImage=(...a)=>{image(...a);tint(g,c.height)}}
+restore=function(item){let k=item?.kit;scores=k?.scores?.slice()||[0,0,0,0,0];headline=k?.headline||'';$('dishTone').selectedIndex=k?.tone||0;const result=load(item);color();return result}
+$('dishTone').onchange=()=>{color();draw()}
+$('fields').addEventListener('input',()=>{color();draw()});color()
+const badge=()=>$('labelType').selectedIndex?$('labelType').value:''
+const join=(...a)=>a.filter(Boolean).join(' · ')
+function line(ctx,s,x,y,size,color='#fff',max=930,align='left'){
+ ctx.font='900 '+size+'px sans-serif';ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(s||'',x,y,max)
+}
+function show(title,html){pause();popup(title,'<div id="work">'+html+'</div>');modal.scrollTop=0}
+function png(cv,key){cv.toBlob(blob=>{if(blob)download(blob,key+'.png')})}
+$('covers').onclick=()=>{
+ if(!media.length)return toast('사진이나 영상을 먼저 추가해 줘.')
+ const [n,m,f,a,l,p,q]=values(),dish=m.split(/[,，]/)[0]||n
+ show('썸네일 3종','<label>표지 사진 · 영상 현재 프레임<select id="sourceCut">'+opts(media.map((v,i)=>(i+1)+'번 컷'))+'</select></label><label>표지 문구<input maxlength="32" id="coverLine" placeholder="비우면 자동 추천"></label><div class="tiles">'+['매거진','메뉴 강조','방문 정보'].map((s,i)=>'<div><canvas width="1080" height="1920" id="cover'+i+'"></canvas><button id="saveCover'+i+'">'+s+' ↓</button></div>').join('')+'</div><small id="coverNote">원하는 디자인을 눌러 1080 × 1920 PNG로 저장해.</small>')
+ $('sourceCut').selectedIndex=mediaIndex();$('coverLine').value=headline
+ function paint(){
+ const item=media[+$('sourceCut').value],el=item.el,w=el.videoWidth||el.naturalWidth,h=el.videoHeight||el.naturalHeight
+ if(!w||!h){$('coverNote').textContent='선택한 컷을 불러오는 중이야. 잠시 후 다시 선택해 줘.';return}
+ const box=framing(w,h,1920,item.view||baseView(),0)
+ for(let i=0;i<3;i++){
+ const cv=$('cover'+i),x=cv.getContext('2d')
+ x.save();x.filter=fx[look];x.drawImage(el,box.x,box.y,box.w,box.h);x.restore();tint(x,1920)
+ const grad=x.createLinearGradient(0,0,0,1920);grad.addColorStop(0,'#0009');grad.addColorStop(.45,'#0000');grad.addColorStop(1,'#000e');x.fillStyle=grad;x.fillRect(0,0,1080,1920)
+ line(x,join(badge(),l),64,130,44,'white',590);line(x,$('signature').value,1010,130,36,'white',330,'right')
+ const title=headline.trim()||[q||n,dish||q,n||dish][i]||'오늘의 한 끼'
+ if(i===0){line(x,n,70,1310,54,'#ffce95');const chars=Array.from(title),split=chars.length>10?Math.ceil(chars.length/2):chars.length;line(x,chars.slice(0,split).join(''),70,1460,114);line(x,chars.slice(split).join(''),70,1600,114)}
+ if(i===1){x.fillStyle='#ffdb48';x.fillRect(45,1200,990,240);line(x,title,540,1320,120,'#211b18',910,'center');line(x,join(n,p),540,1530,60,'white',920,'center')}
+ if(i===2){x.fillStyle='#fff7e7';x.fillRect(55,1190,970,500);line(x,l||'오늘의 메뉴',110,1280,46,'#a13916',840);line(x,title,110,1420,95,'#27231d',840);line(x,join(m,p),110,1580,50,'#47352c',840)}
+ $('saveCover'+i).onclick=()=>png(cv,'표지'+(i+1))
+ }
+ }
+ $('sourceCut').onchange=paint;$('coverLine').oninput=e=>{headline=e.target.value;paint()};paint()
+}
+const average=()=>{let a=scores.filter(Boolean);return a.length?(a.reduce((s,v)=>s+v,0)/a.length).toFixed(1):''}
+$('ratings').onclick=()=>{
+ show('맛집 성적표','<small>5점 만점 · 미평가 항목은 평균에서 제외돼. 선택한 점수를 다시 누르면 취소돼.</small>'+metrics.map((s,i)=>'<label>'+s+'</label><div class="stars">'+[1,2,3,4,5].map(v=>'<button aria-label="'+s+' '+v+'점">'+v+'</button>').join('')+'</div>').join('')+'<output id="avg"></output><button class="wide primary" id="scoreSave">성적표 PNG 저장</button><canvas id="cardPreview" width="1080" height="1350"></canvas><small>맛집 저장을 누르면 점수도 함께 보관돼.</small>')
+ function paint(){
+ const avg=average();$('avg').textContent=avg?'평균 '+avg+' / 5 · '+scores.filter(Boolean).length+'개 평가':'평가 전';$('scoreSave').disabled=!avg
+ const x=$('cardPreview').getContext('2d'),[n,m,,,l,p,q]=values()
+ x.fillStyle='#201f1a';x.fillRect(0,0,1080,1350);line(x,join('맛집 성적표',badge()),75,105,44,'#ffb880');line(x,n||'오늘의 한 끼',75,240,88);line(x,join(l,m,p),75,350,42,'#f4dccc')
+ metrics.forEach((s,i)=>{let y=500+i*116;line(x,s,75,y,44);for(let j=0;j<5;j++){x.fillStyle=j<scores[i]?'#ffae79':'#504c42';x.fillRect(400+j*94,y-18,80,36);const b=$$('#work .stars button')[i*5+j];b.classList.toggle('lit',j<scores[i]);b.setAttribute('aria-pressed',scores[i]===j+1);b.onclick=()=>{scores[i]=scores[i]===j+1?0:j+1;paint()}}line(x,scores[i]||'–',975,y,48)})
+ line(x,$('avg').textContent,75,1120,60,'#ffb880');line(x,q||$('signature').value,75,1240,42)
+ }
+ $('scoreSave').onclick=()=>png($('cardPreview'),'성적표');paint()
+}
+$('social').onclick=()=>{
+ const [n,m,f,a,l,p,q]=values(),tags=data[3][2].replace(/#(?:쇼츠|Shorts)(?=\s|$)/gi,'').trim(),lead=badge()?'['+badge()+']\n':'',avg=average(),summary=avg?'내 평점 '+avg+'/5':'',post=(...a)=>lead+a.filter(Boolean).join('\n')
+ const texts=[post(q||m||n,join(n,l)&&'📍 '+join(n,l),join(m,p),f,a,summary,tags),post(data[3][0]+' #Shorts',join(n,l),join(m,p),q&&!data[3][0].includes(q)?q:'',f,summary,tags),post(join(l,n,'방문 기록'),q,m&&'주문한 메뉴 · '+m,f,a,p&&'가격대 · '+p,...metrics.map((s,i)=>scores[i]?s+' '+scores[i]+'/5':''),summary,tags)]
+ show('SNS 글쓰기','<div class="kitRow">'+['인스타','쇼츠','블로그'].map(s=>'<button>'+s+'</button>').join('')+'</div><textarea aria-label="게시글 초안"></textarea><div class="kitRow"><button class="primary" id="copyPost">글 복사</button><button id="savePost">TXT 저장</button></div><small id="postNote">수정한 초안은 창을 닫기 전에 복사하거나 저장해 줘.</small>')
+ const area=$('work').querySelector('textarea'),buttons=$$('#work .kitRow:first-child button');let idx=0
+ buttons.forEach((b,i)=>b.onclick=()=>{idx=i;buttons.forEach(v=>v.setAttribute('aria-pressed',v===b));area.value=texts[i]});buttons[0].click();area.oninput=()=>texts[idx]=area.value
+ $('copyPost').onclick=async()=>{try{await navigator.clipboard.writeText(area.value);$('postNote').textContent='복사했어.'}catch{area.focus();area.select();$('postNote').textContent='선택된 글을 길게 눌러 복사해 줘.'}}
+ $('savePost').onclick=()=>download(new Blob([area.value],{type:'text/plain;charset=utf-8'}),buttons[idx].textContent+'.txt')
+}
+})()
 </script><script src="quick.js?v=301"></script><script>
 document.addEventListener('DOMContentLoaded',()=>{
  $('timeline').insertAdjacentHTML('beforebegin',`
