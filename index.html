@@ -21,7 +21,86 @@ select.compact{padding-right:28px}.chunk p{word-break:keep-all} .chunk p:focus{o
 <div class="row controls"><span id=timer></span><div class=row><button class=plain data-i=prev aria-label="이전 장면" onclick="skip(-1)"></button><button id=play class="play primary" aria-label="재생" onclick="toggle()"></button><button class=plain data-i=next aria-label="다음 장면" onclick="skip(1)"></button></div><button class=plain id=sound aria-label="소리 전환"></button></div>
 <div class="row between voice"><b class=row style="font-size:14px" data-i=mic>내레이션</b><select id=voice aria-label="내레이션"><option>음성 없음</option><option>한국어 미리듣기</option><option>내레이션 파일</option></select></div><input type=file accept="audio/*,.mp3,.wav,.m4a" hidden id=audiofile><div id=voiceinfo></div><small id=voiceStatus role=status></small><div class=ttsBar><button id=freeVoice class=primary>무료 AI 음성 만들기</button><button id=directMP3>파일 불러오기</button></div><button class=wide id=advanced data-i=film onclick="goPro('edit')">음악 · 타임라인 편집</button><small style="display:block;margin-top:8px">현재 작업을 9:16 고급 편집 프로젝트로 복사해. 기기 음성은 제외돼.</small></article>
 <article class=output><div class="row between"><h2 data-i=doc>생성 콘텐츠</h2><button class="plain compact" data-i=copy onclick="copyText(allText())">전체 복사</button></div><div class=tabs><button>대본</button><button>자막</button><button>장면 구성</button><button>게시글</button></div><div id=results></div><button class=wide id=copy></button><button class="wide accent" onclick="brief()">제작 의뢰서 작성</button></article></div></section>
-<section id=list hidden></section></main><dialog id=modal></dialog><div hidden id=toast role=status></div><script src=voice.js></script><script src=shared.js></script><script src="app.js?v=310"></script><script src="film.js?v=301"></script><script src="quick.js?v=301"></script><script>
+<section id=list hidden></section></main><dialog id=modal></dialog><div hidden id=toast role=status></div><script src=voice.js></script><script src=shared.js></script><script src="app.js?v=310"></script><script src="film.js?v=301"></script><script>
+;(()=>{
+ $('timeline').insertAdjacentHTML('beforebegin',`
+ <style>
+ #finish{border:1px solid #85796d55;border-radius:16px;padding:12px 14px;color:#322820}
+ #finish summary{cursor:pointer;font-weight:750;font-size:15px;line-height:28px}
+ #finish summary span{float:right;font-size:11px;color:#944215}
+ #finish .pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #finish label{display:block;font-size:13px;margin:10px 0 0;font-weight:650}
+ #finish input,#finish select{display:block;width:100%;min-width:0;margin:5px 0 0;box-sizing:border-box;font-size:16px;padding:6px;border:1px solid #d8d3cf;border-radius:10px;height:42px;background:white;color:#28201b}
+ #finish input[type=range]{padding:0;accent-color:#c7521a}
+ #finish small{display:block;font-size:12px;line-height:1.6;margin:10px 0;color:#665c54}
+ #finish button{min-height:42px;font-size:13px;padding:8px 12px;border-radius:10px}
+ </style>
+ <details id="finish"><summary><span id="finishState">설정</span>워터마크 · 페이드</summary>
+ <label>채널명 워터마크<input id="signature" placeholder="@내채널" maxlength="32" autocomplete="off"></label>
+ <div class="pairs">
+ <label>워터마크 위치<select id="corner"><option>오른쪽 위</option><option>오른쪽 아래</option><option>왼쪽 아래</option></select></label>
+ <label>광고·후기 표시<select id="labelType"><option>표시 안 함</option><option>유료 광고</option><option>식사 제공</option><option>협찬</option><option>내돈내산</option></select></label>
+ <label>크기 <output id="sizeText"></output><input aria-label="워터마크 크기" type="range" id="stampSize" min="28" max="62" value="40"></label>
+ <label>불투명도 <output id="alphaText"></output><input aria-label="워터마크 불투명도" type="range" id="stampAlpha" min="20" max="100" value="85" step="5"></label>
+ <label>영상 페이드<select id="fadeType"><option>없음</option><option>시작과 끝</option><option>시작만</option><option>끝만</option></select></label>
+ <label>페이드 길이<select id="fadeTime"><option value=".3">0.3초</option><option value=".6" selected>0.6초</option><option value="1">1초</option></select></label>
+ </div>
+ <small>빠른 제작에서 사진과 영상에 표시돼. 페이드는 영상에만 적용돼. 광고·후기 표시는 실제 제공 내역에 맞게 선택해 줘.</small>
+ <button id="checkFade">끝 2초 재생</button> <button id="clearFinish">효과 초기화</button></details>`)
+ const fields=['signature','corner','labelType','stampSize','stampAlpha','fadeType','fadeTime']
+ const read=()=>Object.fromEntries(fields.map(k=>[k,$(k).value]))
+ const original=read()
+ function syncFinish(){
+ $('sizeText').value=$('stampSize').value+'px'
+ $('alphaText').value=$('stampAlpha').value+'%'
+ $('finishState').textContent=[$('signature').value.trim(),$('labelType').selectedIndex,$('fadeType').selectedIndex].filter(Boolean).length+'개 적용'
+ }
+ function fill(s){for(const k of fields)$(k).value=s?.[k]??original[k];syncFinish()}
+ const snapshot=purposeFields,load=restore,paint=draw
+ purposeFields=()=>({...snapshot(),finish:read()})
+ restore=function(item){fill(item?.finish);return load(item)}
+ $('finish').oninput=()=>{syncFinish();draw()}
+ $('checkFade').onclick=()=>{seek(duration()-2);toggle()}
+ $('clearFinish').onclick=()=>{fill();draw()}
+ syncFinish()
+ draw=function(){
+ paint()
+ if(!media.length)return
+ const H=c.height,side=$('corner').selectedIndex,mark=$('signature').value.trim()
+ g.save()
+ g.textBaseline='middle'
+ if(mark){
+ const sz=+$('stampSize').value
+ g.font='bold '+sz+'px sans-serif';g.textAlign=side===2?'left':'right'
+ g.globalAlpha=+$('stampAlpha').value/100
+ g.shadowColor='#000';g.shadowBlur=7;g.shadowOffsetY=2;g.fillStyle='#fff'
+ const max=side?910:Math.min(490,Math.max(180,960-placeWidth()))
+ let label=mark
+ if((placeWidth()>770||g.measureText(label).width>max*1.25)&&side===0){
+ g.fillText(label,1010,207,700)
+ }else g.fillText(label,side===2?70:1010,side?H-77:113,max)
+ }
+ g.restore()
+ function placeWidth(){
+ const [name,,,,loc]=values()
+ if($('cutStyle').value==='plain'||!(loc||name))return 0
+ g.save();g.font='bold 46px sans-serif';const width=g.measureText(loc||name).width+130;g.restore();return width
+ }
+ if($('labelType').selectedIndex>0){
+ g.save();g.font='bold 36px sans-serif';g.textAlign='left';g.textBaseline='middle'
+ const y=$('cutStyle').value==='plain'?66:179
+ g.fillStyle='rgba(15,13,12,.88)';g.beginPath();g.roundRect(56,y,212,64,16);g.fill()
+ g.fillStyle='white';g.fillText($('labelType').value,77,y+33,170);g.restore()
+ }
+ const f=$('fadeType').selectedIndex
+ if(f>0&&(playing||$('framesDone'))){
+ const len=Math.min(+$('fadeTime').value,duration()/2)
+ const alpha=Math.max(0,f===3?0:1-t/len,f===2?0:1-Math.max(0,duration()-t-.0999)/len)
+ if(alpha){g.save();g.fillStyle='rgba(0,0,0,'+alpha+')';g.fillRect(0,0,c.width,H);g.restore()}
+ }
+ }
+})()
+</script><script src="quick.js?v=301"></script><script>
 document.addEventListener('DOMContentLoaded',()=>{
  $('timeline').insertAdjacentHTML('beforebegin',`
  <style>
