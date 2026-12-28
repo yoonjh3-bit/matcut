@@ -835,7 +835,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  show()
 })
 </script><script>
-;(()=>{
+document.addEventListener('DOMContentLoaded',()=>{
 const limit=512*1024*1024,chunk=8*1024*1024
 function check(ok){if(!ok)throw Error('백업 파일이 손상됐거나 지원하지 않는 형식이야.')}
 async function hash(b){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer())),v=>v.toString(16).padStart(2,'0')).join('')}
@@ -922,7 +922,7 @@ picker.onchange=async()=>{
  }
  }catch{msg.textContent='복원할 수 없어. 손상되지 않은 맛컷 .matcut 파일을 선택해 줘.'}
 }
-})()
+})
 
 </script></html>
 
