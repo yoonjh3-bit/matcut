@@ -761,7 +761,7 @@ picker.onchange=async()=>{const files=Array.from(picker.files);picker.value='';i
  $('launch37').append(b)
 })
 const guide=installGuide
-installGuide=()=>{guide();modal.querySelector('h2').textContent='맛컷 스튜디오 3.8'}
+installGuide=()=>{guide();modal.querySelector('h2').textContent='맛컷 스튜디오 3.9'}
 if(!location.hash&&!sessionStorage.getItem('quickDraft'))showHome()
 })
 
@@ -834,6 +834,96 @@ document.addEventListener('DOMContentLoaded',()=>{
  }
  show()
 })
+</script><script>
+;(()=>{
+const limit=512*1024*1024,chunk=8*1024*1024
+function check(ok){if(!ok)throw Error('백업 파일이 손상됐거나 지원하지 않는 형식이야.')}
+async function hash(b){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer())),v=>v.toString(16).padStart(2,'0')).join('')}
+async function digest(b){
+ const parts=[]
+ for(let i=0;i<b.size;i+=chunk)parts.push(await hash(b.slice(i,i+chunk)))
+ return hash(new Blob(parts))
+}
+function validate(x){
+ const strings=a=>Array.isArray(a)&&a.every(s=>typeof s==='string')
+ check(strings(x.fields)&&x.fields.length===7&&Array.isArray(x.data)&&x.data.length===4&&x.data.every((a,i)=>strings(a)&&a.length===(i===3?3:5)))
+ check(Number.isFinite(x.duration)&&x.duration>0&&x.duration<=600&&Number.isInteger(x.look)&&x.look>=0&&x.look<fx.length)
+ check(Array.isArray(x.views)&&x.views.every(v=>!v||[v.x,v.y,v.z].every(Number.isFinite))&&(!x.miniLines||strings(x.miniLines)))
+ const s=x.style38
+ check(s&&[.3,.5,.8].includes(s.speed)&&Number.isInteger(s.effect)&&s.effect>=0&&s.effect<=5&&Number.isInteger(s.skin)&&s.skin>=0&&s.skin<10)
+ check(Array.isArray(x.kit?.scores)&&x.kit.scores.length===5&&x.kit.scores.every(n=>Number.isFinite(n)&&n>=0&&n<=5))
+}
+async function pack(x){
+ const {media:cuts,track:voice,...project}=x
+ if(!cuts.length&&!project.fields.some(Boolean))throw Error('먼저 사진이나 맛집 정보를 추가해 줘.')
+ validate(project)
+ const files=[],items=[]
+ for(const f of [...cuts,...(voice?[voice]:[])]){
+ let file=f
+ if(typeof f==='string'){
+ check(/^[0-3]\.jpg$/.test(f))
+ const r=await fetch(f);check(r.ok);file=new File([await r.blob()],f,{type:'image/jpeg'})
+ }
+ files.push(file)
+ if(files.reduce((n,f)=>n+f.size,0)>limit)throw Error('미디어 합계가 512MB를 넘어. 파일 크기를 줄여 줘.')
+ items.push({name:file.name||'media',type:file.type,size:file.size,sum:await digest(file)})
+ }
+ const meta=new Blob([JSON.stringify({project,items,audio:!!voice})])
+ check(meta.size<=4194304)
+ return new Blob(['MATCUT01',String(meta.size).padStart(8,'0'),await hash(meta),meta,...files],{type:'application/octet-stream'})
+}
+async function unpack(f){
+ const head=await f.slice(0,80).text(),n=Number(head.slice(8,16)),meta=f.slice(80,80+n)
+ check(head.startsWith('MATCUT01')&&Number.isInteger(n)&&n>0&&n<=4194304&&f.size<=80+n+limit&&await hash(meta)===head.slice(16))
+ const {project:x,items,audio}=JSON.parse(await meta.text(),(key,v)=>{check(!['__proto__','prototype','constructor'].includes(key));return v})
+ validate(x)
+ check(Array.isArray(items)&&typeof audio==='boolean'&&items.length===x.views.length+Number(audio))
+ let pos=80+n
+ const files=[]
+ for(const a of items){
+ check(Number.isSafeInteger(a.size)&&a.size>0&&pos+a.size<=f.size&&typeof a.name==='string'&&typeof a.type==='string')
+ const part=f.slice(pos,pos+a.size);pos+=a.size
+ check(await digest(part)===a.sum)
+ const name=a.name.replace(/[<>"'&]/g,'_')
+ files.push(new File([part],name==='우아라_예시.mp3'?'우아라_복원.mp3':name,{type:a.type}))
+ }
+ check(pos===f.size)
+ return {...x,id:crypto.randomUUID(),history:1,at:Date.now(),track:audio?files.pop():null,media:files}
+}
+$('recoverBar').insertAdjacentHTML('beforeend','<button id="backup39">프로젝트 백업</button>')
+$('recent37').insertAdjacentHTML('afterend','<button id="import39" style="width:100%;margin:14px 0 4px;min-height:46px;border:1px solid #dcd2c6;border-radius:14px;background:#fffaf4;color:#47372b;font-weight:700">↥　백업 파일 복원</button>')
+$('backup39').onclick=()=>{
+ pause()
+ const x=projectSnapshot()
+ popup('프로젝트 백업','<p id="info39"></p><p>현재 한 편의 사진·영상, 대본, 자막, 편집 설정과 첨부 음성을 담아. 기기 음성 낭독은 녹음되지 않아.</p><p>미디어 합계 최대 512MB · 위치 등 개인정보가 포함될 수 있어. 파일은 암호화되지 않아.</p><button class="primary wide" id="save39">.matcut 파일 저장</button><p role="status" id="msg39"></p>')
+ $('info39').textContent=(x.fields[0]||'제목 없음')+' · '+x.media.length+'컷 · '+x.duration+'초'
+ $('save39').onclick=async function(){
+ const msg=$('msg39');this.disabled=true;msg.textContent='백업 준비 중…'
+ try{const blob=await pack(x);download(blob,'matcut');msg.textContent='다운로드를 요청했어. 파일 앱에서 확인한 뒤 홈 → 백업 파일 복원으로 열어 줘.'}
+ catch(e){msg.textContent=e.message||'파일을 만들 수 없어.'}
+ finally{this.disabled=false}
+ }
+}
+const picker=document.createElement('input')
+picker.type='file';picker.hidden=true;document.body.append(picker)
+$('import39').onclick=()=>picker.click()
+picker.onchange=async()=>{
+ const f=picker.files[0];picker.value='';if(!f)return
+ popup('백업 파일 복원','<p role="status" id="msg39">파일 확인 중…</p><button hidden class="primary wide" id="add39">제작 이력에 사본 추가</button>')
+ const msg=$('msg39'),b=$('add39')
+ try{
+ const x=await unpack(f)
+ msg.textContent=(x.fields[0]||'제목 없음')+' · '+x.media.length+'컷 · '+x.duration+'초'+(x.track?' · 음성 포함':'')+' — 기존 작업은 그대로 유지돼.'
+ b.hidden=false
+ b.onclick=async()=>{
+ b.disabled=true
+ try{await db('put',x.id,x);if(b.isConnected){modal.close();$('homeTab37').click();toast('최근 작업에 복원했어. 맨 앞 사본을 열어 줘.')}}
+ catch{msg.textContent='저장 공간과 브라우저 권한을 확인해 줘.';b.disabled=false}
+ }
+ }catch{msg.textContent='복원할 수 없어. 손상되지 않은 맛컷 .matcut 파일을 선택해 줘.'}
+}
+})()
+
 </script></html>
 
 
