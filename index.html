@@ -761,7 +761,7 @@ picker.onchange=async()=>{const files=Array.from(picker.files);picker.value='';i
  $('launch37').append(b)
 })
 const guide=installGuide
-installGuide=()=>{guide();modal.querySelector('h2').textContent='맛컷 스튜디오 3.9'}
+installGuide=()=>{guide();modal.querySelector('h2').textContent='맛컷 스튜디오 4.0'}
 if(!location.hash&&!sessionStorage.getItem('quickDraft'))showHome()
 })
 
@@ -770,7 +770,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  host.insertAdjacentHTML('beforeend',`<div id="timing37" style="margin-top:12px"><div class="row between"><b id="selected37">선택한 사진</b><select aria-label="선택한 사진 길이" id="secs37" style="width:46%"></select></div><small id="timeInfo37" style="display:block;margin-top:6px;color:#695841;line-height:1.5"></small></div>`)
  const sel=$('secs37'),info=$('timeInfo37')
  sel.add(new Option('개별 길이 설정','0'))
- for(let i=1;i<=60;i++)sel.add(new Option(i+'초',i))
+ for(let i=.5;i<=60;i+=.5)sel.add(new Option(i+'초',i))
  const oldIndex=mediaIndex,oldPhase=shotPhase,oldSkip=skip,oldFit=fit,oldThumbs=thumbs,oldView=updateView,oldRestore=restore,oldSnap=purposeFields
  let custom=false
  window.matcutLengths=()=>custom?media.map(m=>m.sec):null
@@ -808,8 +808,47 @@ document.addEventListener('DOMContentLoaded',()=>{
  const i=$$('#strip .thumb').indexOf(thumb)
  if(i>=0){e.stopPropagation();seek(startAt(i))}
  },true)
+ function rhythm40(n,d,unit){
+ if(n<2||n>60||d>60||d<n*unit||!Number.isInteger(d*2))return null
+ let last=0
+ return Array.from({length:n},(_,i)=>{
+ const end=i===n-1?d:Math.min(Math.round(d*(i+1)/n/unit),Math.floor(d/unit)-(n-i-1))*unit
+ const len=end-last;last=end;return len
+ })
+ }
+ $('timing37').insertAdjacentHTML('beforeend',`
+ <section id="beat40" style="padding:14px;background:#faf4eb;border-radius:14px;margin-top:14px;color:#392a20">
+ <b>음악에 맞춰 자르기</b>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0">
+ <select id="song40" aria-label="박자 맞춤 음악" style="min-width:0;width:100%"><option value="1">산책</option><option value="2">선셋</option></select>
+ <select id="grid40" aria-label="전환 기준" style="min-width:0;width:100%"><option value="2">마디 · 2초</option><option value=".5">박자 · 0.5초</option></select>
+ </div>
+ <div class="row wrap"><button class="primary" id="sync40">박자 맞추기</button><button id="undo40" disabled>되돌리기</button></div>
+ <small style="display:block;margin-top:8px;line-height:1.6;overflow-wrap:anywhere" role="status" id="msg40">사진 2~60장 전용 · 전체 길이를 유지하고 선택한 음악의 소리를 켜.</small>
+ </section>`)
+ const song=$('song40'),undo=$('undo40'),msg=$('msg40')
+ let prior=null
+ function clear40(){prior=null;undo.disabled=true;msg.textContent='사진 2~60장 전용 · 전체 길이를 유지하고 선택한 음악의 소리를 켜.'}
+ function redraw40(){fit();buttons();cutInfo();render();seek(0);show()}
+ $('sync40').onclick=()=>{
+ if(!eligible()||media.length<2){msg.textContent='영상 없이 사진만 2~60장 넣어 줘.';return}
+ const d=duration(),n=media.length,unit=+$('grid40').value,a=rhythm40(n,d,unit)
+ if(!a){msg.textContent=d>60?'영상 길이를 60초 이내로 줄여 줘.':unit===2&&d>=n*.5?'마디마다 사진을 넣기엔 짧아. 박자 · 0.5초를 선택해 줘.':'사진 수를 줄이거나 영상 길이를 늘려 줘.';return}
+ pause()
+ prior={shots:media.slice(),secs:media.map(m=>m.sec),custom,pace,tune,muted,d}
+ media.forEach((m,i)=>m.sec=a[i]);custom=true;pace=0;tune=+song.value;muted=false;audio.muted=false
+ redraw40();undo.disabled=false
+ msg.textContent=song.selectedOptions[0].text+' · '+d+'초 유지 · 전환 시점 '+a.slice(0,-1).map((_,i)=>startAt(i+1)+'초').join(' / ')
+ }
+ undo.onclick=()=>{
+ if(!prior||prior.shots.length!==media.length||!media.every((m,i)=>m===prior.shots[i])){clear40();msg.textContent='사진 구성이 바뀌었어. 다시 맞춰 줘.';return}
+ pause();const p=prior;custom=p.custom;pace=p.pace;tune=p.tune;muted=p.muted;audio.muted=muted
+ media.forEach((m,i)=>m.sec=p.secs[i]);addLen(p.d);$('length').value=p.d;$('progress').max=p.d
+ clear40();redraw40();msg.textContent='적용 전 길이와 음악으로 돌아왔어.'
+ }
+ document.addEventListener('click',e=>{if(e.target.closest('[data-music],[data-sec]'))clear40()},true)
  sel.onchange=()=>{
- if(!eligible())return
+ clear40();if(!eligible())return
  const i=mediaIndex(),v=+sel.value
  if(!v){custom=false;fit();seek(0);return}
  const initial=pace||Math.max(1,Math.floor(duration()/media.length))
@@ -817,17 +856,17 @@ document.addEventListener('DOMContentLoaded',()=>{
  if(arr.reduce((a,b)=>a+b,0)>60){show();info.textContent='총 60초까지 가능해. 다른 컷을 먼저 줄여 줘.';return}
  pause();media.forEach((m,j)=>m.sec=arr[j]);custom=true;fit();cutInfo();render();seek(startAt(i));show()
  }
- function reset(){custom=false}
+ function reset(){custom=false;clear40()}
  $('length').addEventListener('change',reset,true)
  document.addEventListener('click',e=>{if(e.target.closest('[data-pace],#trio .styles button,#alignVoice,#original'))reset()},true)
  purposeFields=()=>({...oldSnap(),shotLengths:custom?media.map(m=>m.sec):null})
  restore=async function(item){
- custom=false
+ clear40();song.value=item?.tune===2?2:1;custom=false
  const p=oldRestore(item),id=version
  await p
  if(id!==version)return
  const a=item?.shotLengths
- if(eligible()&&Array.isArray(a)&&a.length===media.length&&a.every(n=>Number.isInteger(n)&&n>0)&&a.reduce((s,v)=>s+v,0)<=60){
+ if(eligible()&&Array.isArray(a)&&a.length===media.length&&a.every(n=>Number.isInteger(n*2)&&n>0)&&a.reduce((s,v)=>s+v,0)<=60){
  media.forEach((m,i)=>m.sec=a[i]);custom=true;fit();render();seek(0)
  }
  show()
