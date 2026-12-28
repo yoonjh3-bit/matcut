@@ -261,7 +261,7 @@ $('social').onclick=()=>{
  }
  function curve(){
  const len=duration(),depth=+$('depth').value,vol=+$('bedLevel').value/100,fade=Math.min(len/2,+$('ramp').value)
- const env=new Float32Array(len*20+1)
+ const env=new Float32Array(Math.ceil(len*20)+1)
  let hold=0
  for(let i=0;i<env.length;i++){
  const v=mode()===2&&track?(voicePCM?Math.max(0,...levels.slice(i,i+4))>.012:1):0
@@ -274,12 +274,12 @@ $('social').onclick=()=>{
  if(!tune||muted)return
  try{
  const ctx=mix?.context||(ac??=new AudioContext());ctx.resume()
- const buf=ctx.createBuffer(1,384000,48000);buf.getChannelData(0).set(score())
+ const musicPCM=score(),buf=ctx.createBuffer(1,musicPCM.length,48000);buf.getChannelData(0).set(musicPCM)
  const gain=ctx.createGain(),env=curve(),now=ctx.currentTime
  gain.connect(mix||ctx.destination)
  gain.gain.setValueAtTime(env[Math.floor(t*20)]||0,now)
  for(let i=Math.floor(t*20)+1;i<env.length;i++)gain.gain.linearRampToValueAtTime(env[i],now+i/20-t)
- source=ctx.createBufferSource();source.buffer=buf;source.loop=true;source.connect(gain);source.onended=()=>gain.disconnect();source.start(0,t%8)
+ source=ctx.createBufferSource();source.buffer=buf;source.loop=true;source.connect(gain);source.onended=()=>gain.disconnect();source.start(0,t%buf.duration)
  }catch{toast('음악을 재생할 수 없어.')}
  }
  async function mixed(){
@@ -328,7 +328,7 @@ $('social').onclick=()=>{
  },error:e=>err=e})
  try{encoder.configure(cfg)
  for(let i=0;i<pcm.length;i+=4800){
- const f=new AudioData({format:'f32',sampleRate:48000,numberOfChannels:1,numberOfFrames:4800,timestamp:i/48000*1e6,data:pcm.subarray(i,i+4800)})
+ const f=new AudioData({format:'f32',sampleRate:48000,numberOfChannels:1,numberOfFrames:Math.min(4800,pcm.length-i),timestamp:i/48000*1e6,data:pcm.subarray(i,i+4800)})
  try{encoder.encode(f)}finally{f.close()}
  }
  await encoder.flush();if(err||!packets.length)throw Error();return {aac,config,packets}
@@ -761,7 +761,7 @@ picker.onchange=async()=>{const files=Array.from(picker.files);picker.value='';i
  $('launch37').append(b)
 })
 const guide=installGuide
-installGuide=()=>{guide();modal.querySelector('h2').textContent='맛컷 스튜디오 4.0'}
+installGuide=()=>{guide();modal.querySelector('h2').textContent='맛컷 스튜디오 4.1'}
 if(!location.hash&&!sessionStorage.getItem('quickDraft'))showHome()
 })
 
@@ -781,7 +781,9 @@ document.addEventListener('DOMContentLoaded',()=>{
  $('timing37').hidden=!media.length
  sel.disabled=!eligible()
  $('selected37').textContent=eligible()?(mediaIndex()+1)+'번 사진 길이':'사진 전용'
- sel.value=custom?currentShot()?.sec||0:0
+ const selected=custom?currentShot()?.sec||0:0
+ if(selected%0.5&&!Array.from(sel.options).some(o=>+o.value===selected))sel.add(new Option(selected+'초',selected))
+ sel.value=selected
  info.textContent=custom?'개별 설정 · '+media.map(m=>m.sec+'초').join(' / ')+' · 총 '+total()+'초':eligible()?'사진을 눌러 시간을 바꿔 봐. 전체 길이나 스타일을 바꾸면 개별 설정이 해제돼.':'사진만 60장 이하일 때 개별 길이를 설정할 수 있어.'
  }
  function apply(){
@@ -827,12 +829,84 @@ document.addEventListener('DOMContentLoaded',()=>{
  <small style="display:block;margin-top:8px;line-height:1.6;overflow-wrap:anywhere" role="status" id="msg40">사진 2~60장 전용 · 전체 길이를 유지하고 선택한 음악의 소리를 켜.</small>
  </section>`)
  const song=$('song40'),undo=$('undo40'),msg=$('msg40')
+ function peaks41(p){
+ const hits=[],env=[]
+ let mean=0,prev=0,max=0
+ for(let i=0;i+480<=p.length;i+=480){
+ let e=0
+ for(let j=i;j<i+480;j++)e+=p[j]*p[j]
+ e=Math.sqrt(e/480)
+ const v=Math.max(0,e-Math.max(prev,mean*1.22))
+ env.push(v);max=Math.max(max,v);mean=.86*mean+.14*e;prev=e
+ }
+ for(let i=0;i<env.length;i++){
+ if(env[i]<Math.max(.004,max*.09)||env[i]<(env[i-1]||0)||env[i]<(env[i+1]||0))continue
+ if(hits.length&&i-hits.at(-1)<22){if(env[i]>env[hits.at(-1)])hits[hits.length-1]=i}
+ else hits.push(i)
+ }
+ return hits.map(i=>i/100)
+ }
+ function align41(n,d,bed){
+ if(d>60||d<n*.5||bed.hits.length<2)return null
+ const pts=new Set()
+ for(let a=0;a<d;a+=bed.pcm.length/48000)for(const h of bed.hits)if(h+a<d)pts.add(Math.round((a+h)*8)/8)
+ const times=[...pts],out=[];let last=0
+ for(let i=1;i<n;i++){
+ const target=d*i/n
+ const options=times.filter(t=>t>=last+.5&&t<=d-(n-i)*.5&&Math.abs(t-target)<=Math.max(.5,d/n*.48))
+ if(!options.length)return null
+ const next=options.reduce((a,b)=>Math.abs(b-target)<Math.abs(a-target)?b:a)
+ out.push(next-last);last=next
+ }
+ return [...out,d-last]
+ }
+ async function decode41(file){
+ if(!file.size||file.size>24*1024*1024)throw Error()
+ const a=await new OfflineAudioContext(1,1,48000).decodeAudioData(await file.arrayBuffer())
+ if(a.duration<1||a.duration>300)throw Error()
+ const pcm=new Float32Array(Math.min(a.length,48000*60))
+ for(let c=0;c<a.numberOfChannels;c++){const ch=a.getChannelData(c);for(let i=0;i<pcm.length;i++)pcm[i]+=ch[i]/a.numberOfChannels}
+ return {file,pcm,hits:peaks41(pcm)}
+ }
+ let bed=null,seq=0
+ const synth=score
+ score=()=>tune===3?(bed?.pcm||new Float32Array(48000)):synth()
+ $('beat40').querySelector('b').insertAdjacentHTML('afterend',`
+ <div class="row wrap" style="margin-top:10px"><button id="choose41">＋ 내 음악 불러오기</button><button hidden id="remove41">음악 삭제</button></div>
+ <input type="file" hidden id="file41" accept="audio/*,.wav,.mp3,.m4a">
+ <small id="status41" role="status" style="display:block;margin-top:8px;overflow-wrap:anywhere;line-height:1.55"></small>
+ <button id="only41" hidden style="margin-top:8px">음악만 적용</button>`)
+ const status41=$('status41'),file41=$('file41'),grid=$('grid40')
+ song.add(new Option('내 음악',3))
+ function update41(){
+ song.options[2].disabled=!bed
+ grid.disabled=song.value==='3'
+ grid.hidden=grid.disabled
+ $('remove41').hidden=$('only41').hidden=!bed
+ status41.textContent=bed?bed.file.name+' · 첫 '+(bed.pcm.length/48000).toFixed(1)+'초 분석 · 강한 소리 '+bed.hits.length+'개 감지 · 짧으면 반복 재생':'기기에서 분석 · 1초~5분, 최대 24MB · 사용 권한이 있는 음악만 선택해 줘.'
+ }
+ song.onchange=update41
+ $('choose41').onclick=()=>file41.click()
+ file41.onchange=async()=>{
+ const f=file41.files[0];file41.value='';if(!f)return
+ const id=++seq;pause();status41.textContent='음악 분석 중…'
+ try{
+ const next=await decode41(f);if(id!==seq)return
+ pause();clear40();bed=next;song.value=3;update41()
+ msg.textContent='박자 맞추기를 누르면 감지한 소리에 맞춰 사진이 바뀌어. 전환 시점은 0.125초 단위야.'
+ if(tune===3){fit();buttons()}
+ }catch{if(id===seq)status41.textContent='읽을 수 없어. 1초~5분, 24MB 이하 MP3나 WAV로 다시 시도해 줘.'}
+ }
+ $('only41').onclick=()=>{if(!bed)return;pause();clear40();tune=3;song.value=3;muted=audio.muted=false;update41();redraw40();msg.textContent='사진 길이는 유지하고 내 음악을 적용했어.'}
+ $('remove41').onclick=()=>{pause();seq++;bed=null;if(tune===3)tune=0;song.value=tune||1;clear40();update41();fit();buttons()}
+ update41()
  let prior=null
  function clear40(){prior=null;undo.disabled=true;msg.textContent='사진 2~60장 전용 · 전체 길이를 유지하고 선택한 음악의 소리를 켜.'}
  function redraw40(){fit();buttons();cutInfo();render();seek(0);show()}
  $('sync40').onclick=()=>{
  if(!eligible()||media.length<2){msg.textContent='영상 없이 사진만 2~60장 넣어 줘.';return}
- const d=duration(),n=media.length,unit=+$('grid40').value,a=rhythm40(n,d,unit)
+ const d=duration(),n=media.length,unit=+$('grid40').value,a=song.value==='3'&&bed?align41(n,d,bed):rhythm40(n,d,unit)
+ if(!a&&song.value==='3'){msg.textContent='맞출 수 있는 박자가 부족해. 사진을 줄이거나 음악만 적용해 줘.';return}
  if(!a){msg.textContent=d>60?'영상 길이를 60초 이내로 줄여 줘.':unit===2&&d>=n*.5?'마디마다 사진을 넣기엔 짧아. 박자 · 0.5초를 선택해 줘.':'사진 수를 줄이거나 영상 길이를 늘려 줘.';return}
  pause()
  prior={shots:media.slice(),secs:media.map(m=>m.sec),custom,pace,tune,muted,d}
@@ -859,14 +933,20 @@ document.addEventListener('DOMContentLoaded',()=>{
  function reset(){custom=false;clear40()}
  $('length').addEventListener('change',reset,true)
  document.addEventListener('click',e=>{if(e.target.closest('[data-pace],#trio .styles button,#alignVoice,#original'))reset()},true)
- purposeFields=()=>({...oldSnap(),shotLengths:custom?media.map(m=>m.sec):null})
+ purposeFields=()=>({...oldSnap(),bed41:tune===3?bed?.file:null,shotLengths:custom?media.map(m=>m.sec):null})
  restore=async function(item){
- clear40();song.value=item?.tune===2?2:1;custom=false
+ const token=++seq
+ clear40();bed=null;song.value=item?.tune===2?2:1;custom=false;update41()
+ if(item?.tune===3){
+ pause()
+ try{const b=await decode41(item.bed41);if(token!==seq)return;bed=b;song.value=3;update41()}
+ catch{if(token!==seq)return;item={...item,tune:0};toast('음악 파일을 다시 선택해 줘.')}
+ }
  const p=oldRestore(item),id=version
  await p
  if(id!==version)return
  const a=item?.shotLengths
- if(eligible()&&Array.isArray(a)&&a.length===media.length&&a.every(n=>Number.isInteger(n*2)&&n>0)&&a.reduce((s,v)=>s+v,0)<=60){
+ if(eligible()&&Array.isArray(a)&&a.length===media.length&&a.every(n=>Number.isInteger(n*8)&&n>0)&&a.reduce((s,v)=>s+v,0)<=60){
  media.forEach((m,i)=>m.sec=a[i]);custom=true;fit();render();seek(0)
  }
  show()
@@ -893,11 +973,11 @@ function validate(x){
  check(Array.isArray(x.kit?.scores)&&x.kit.scores.length===5&&x.kit.scores.every(n=>Number.isFinite(n)&&n>=0&&n<=5))
 }
 async function pack(x){
- const {media:cuts,track:voice,...project}=x
+ const {media:cuts,track:voice,bed41:bg,...project}=x
  if(!cuts.length&&!project.fields.some(Boolean))throw Error('먼저 사진이나 맛집 정보를 추가해 줘.')
  validate(project)
  const files=[],items=[]
- for(const f of [...cuts,...(voice?[voice]:[])]){
+ for(const f of [...cuts,...(voice?[voice]:[]),...(bg?[bg]:[])]){
  let file=f
  if(typeof f==='string'){
  check(/^[0-3]\.jpg$/.test(f))
@@ -907,16 +987,16 @@ async function pack(x){
  if(files.reduce((n,f)=>n+f.size,0)>limit)throw Error('미디어 합계가 512MB를 넘어. 파일 크기를 줄여 줘.')
  items.push({name:file.name||'media',type:file.type,size:file.size,sum:await digest(file)})
  }
- const meta=new Blob([JSON.stringify({project,items,audio:!!voice})])
+ const meta=new Blob([JSON.stringify({project,items,audio:!!voice,music:!!bg})])
  check(meta.size<=4194304)
  return new Blob(['MATCUT01',String(meta.size).padStart(8,'0'),await hash(meta),meta,...files],{type:'application/octet-stream'})
 }
 async function unpack(f){
  const head=await f.slice(0,80).text(),n=Number(head.slice(8,16)),meta=f.slice(80,80+n)
  check(head.startsWith('MATCUT01')&&Number.isInteger(n)&&n>0&&n<=4194304&&f.size<=80+n+limit&&await hash(meta)===head.slice(16))
- const {project:x,items,audio}=JSON.parse(await meta.text(),(key,v)=>{check(!['__proto__','prototype','constructor'].includes(key));return v})
+ const {project:x,items,audio,music=false}=JSON.parse(await meta.text(),(key,v)=>{check(!['__proto__','prototype','constructor'].includes(key));return v})
  validate(x)
- check(Array.isArray(items)&&typeof audio==='boolean'&&items.length===x.views.length+Number(audio))
+ check(Array.isArray(items)&&typeof audio==='boolean'&&typeof music==='boolean'&&items.length===x.views.length+Number(audio)+Number(music))
  let pos=80+n
  const files=[]
  for(const a of items){
@@ -927,14 +1007,14 @@ async function unpack(f){
  files.push(new File([part],name==='우아라_예시.mp3'?'우아라_복원.mp3':name,{type:a.type}))
  }
  check(pos===f.size)
- return {...x,id:crypto.randomUUID(),history:1,at:Date.now(),track:audio?files.pop():null,media:files}
+ return {...x,id:crypto.randomUUID(),history:1,at:Date.now(),bed41:music?files.pop():null,track:audio?files.pop():null,media:files}
 }
 $('recoverBar').insertAdjacentHTML('beforeend','<button id="backup39">프로젝트 백업</button>')
 $('recent37').insertAdjacentHTML('afterend','<button id="import39" style="width:100%;margin:14px 0 4px;min-height:46px;border:1px solid #dcd2c6;border-radius:14px;background:#fffaf4;color:#47372b;font-weight:700">↥　백업 파일 복원</button>')
 $('backup39').onclick=()=>{
  pause()
  const x=projectSnapshot()
- popup('프로젝트 백업','<p id="info39"></p><p>현재 한 편의 사진·영상, 대본, 자막, 편집 설정과 첨부 음성을 담아. 기기 음성 낭독은 녹음되지 않아.</p><p>미디어 합계 최대 512MB · 위치 등 개인정보가 포함될 수 있어. 파일은 암호화되지 않아.</p><button class="primary wide" id="save39">.matcut 파일 저장</button><p role="status" id="msg39"></p>')
+ popup('프로젝트 백업','<p id="info39"></p><p>현재 한 편의 사진·영상, 대본, 자막, 편집 설정과 적용한 음악·첨부 음성을 담아. 기기 음성 낭독은 녹음되지 않아.</p><p>미디어 합계 최대 512MB · 위치 등 개인정보가 포함될 수 있어. 파일은 암호화되지 않아.</p><button class="primary wide" id="save39">.matcut 파일 저장</button><p role="status" id="msg39"></p>')
  $('info39').textContent=(x.fields[0]||'제목 없음')+' · '+x.media.length+'컷 · '+x.duration+'초'
  $('save39').onclick=async function(){
  const msg=$('msg39');this.disabled=true;msg.textContent='백업 준비 중…'
@@ -952,7 +1032,7 @@ picker.onchange=async()=>{
  const msg=$('msg39'),b=$('add39')
  try{
  const x=await unpack(f)
- msg.textContent=(x.fields[0]||'제목 없음')+' · '+x.media.length+'컷 · '+x.duration+'초'+(x.track?' · 음성 포함':'')+' — 기존 작업은 그대로 유지돼.'
+ msg.textContent=(x.fields[0]||'제목 없음')+' · '+x.media.length+'컷 · '+x.duration+'초'+(x.track?' · 음성 포함':'')+(x.bed41?' · 음악 포함':'')+' — 기존 작업은 그대로 유지돼.'
  b.hidden=false
  b.onclick=async()=>{
  b.disabled=true
