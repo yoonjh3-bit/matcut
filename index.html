@@ -1382,7 +1382,7 @@ picker.onchange=async()=>{const files=Array.from(picker.files);picker.value='';i
  $('launch37').append(b)
 })
 const guide=installGuide
-installGuide=()=>{guide();modal.querySelector('h2').textContent='맛컷 스튜디오 5.1'}
+installGuide=()=>{guide();modal.querySelector('h2').textContent='맛컷 스튜디오 5.2'}
 if(!location.hash&&!sessionStorage.getItem('quickDraft'))showHome()
 })
 
@@ -2118,7 +2118,58 @@ $('record51').onclick=()=>{
 }
 })()
 </script>
-</html>
+<script>
+;(()=>{
+$('record51').insertAdjacentHTML('beforebegin','<button id="private52" class="wide" style="background:#302920;color:#fff;margin:10px 0;min-height:46px">개인 내레이션 · 대본과 WAV 연결</button>')
+$('private52').onclick=()=>{
+ pause()
+ popup('개인 내레이션',`<div style="line-height:1.6;word-break:keep-all">
+ <b>1　합성할 대본 준비</b><p>음성용 문장만 수정해. 자막과 원본 대본은 유지돼.</p>
+ <textarea id="text52" aria-label="개인 내레이션 대본" rows="5" style="width:100%;font-size:16px"></textarea>
+ <div class="row wrap"><button id="talk52">대화체</button><button id="raw52">원래 대본</button><button id="copy52">복사</button><span id="count52"></span></div>
+ <button class="wide primary" id="export52">대본 TXT 저장</button>
+ <p><b>2　개인 노트북에서 음성 만들기</b></p>
+ <p>별도로 받은 개인 노트북을 <a href="https://colab.research.google.com/" target="_blank" rel="noopener noreferrer">Google Colab</a>에 올려. 대본을 붙여넣거나 use_file을 켜고 모두 실행한 뒤 TXT를 선택해. 완성된 WAV를 저장해 줘.</p>
+ <small>참조 음성과 대본이 Google 실행 환경에서 처리돼. 개인 노트북은 공유하지 마. 무료 환경은 사용량에 따라 실행이 제한될 수 있어.</small>
+ <p><b>3　완성된 목소리 확인</b></p>
+ <input hidden type="file" accept="audio/*,.wav,.mp3,.m4a" id="file52"><button class="wide" id="pick52">WAV 불러오기</button>
+ <audio controls hidden id="player52" style="width:100%"></audio>
+ <p id="status52" role="status"></p>
+ <button hidden class="wide primary" id="apply52">영상에 적용</button></div>`)
+ const field=$('text52'),out=$('status52'),player=$('player52'),apply=$('apply52'),input=$('file52')
+ const update=()=>{const n=field.value.trim().length;$('count52').textContent=n+' / 300자';$('export52').disabled=!n||n>300}
+ field.value=spoken51(script51().join('\n'));field.oninput=update;update()
+ $('talk52').onclick=()=>{field.value=spoken51(script51().join('\n'));update()}
+ $('raw52').onclick=()=>{field.value=data[0].join('\n');update()}
+ $('copy52').onclick=async()=>{try{await navigator.clipboard.writeText(field.value);$('copy52').textContent='복사 완료'}catch{field.select()}}
+ $('export52').onclick=()=>download(new Blob([field.value.trim()],{type:'text/plain;charset=utf-8'}),'voice.txt')
+ let f,url
+ $('pick52').onclick=()=>input.click()
+ input.onchange=()=>{
+ const selected=input.files[0];input.value='';if(!selected)return
+ player.pause();if(url)URL.revokeObjectURL(url)
+ f=selected;apply.hidden=true;player.hidden=false;out.textContent='길이 확인 중…'
+ player.src=url=URL.createObjectURL(f)
+ }
+ player.onerror=()=>{out.textContent='음성을 재생할 수 없어. WAV 파일을 다시 선택해 줘.';apply.hidden=true}
+ player.onloadedmetadata=()=>{
+ const len=player.duration
+ if(!Number.isFinite(len)||len<=0||len>60){out.textContent='재생 가능한 60초 이내 음성을 선택해 줘.';apply.hidden=true;return}
+ const extend=len>duration()
+ out.textContent=f.name+' · '+len.toFixed(1)+'초'+(extend?' · 영상을 늘리면 기존 컷별 길이가 초기화돼.':' · 기존 영상 길이를 유지해.')
+ apply.textContent=extend?'영상 '+Math.ceil(len)+'초로 늘리고 적용':'영상에 적용'
+ apply.hidden=false
+ }
+ modal.addEventListener('close',()=>{player.pause();if(url)URL.revokeObjectURL(url)},{once:true})
+ apply.onclick=()=>{
+ const len=player.duration;if(!f||!(len>0&&len<=60))return
+ player.pause()
+ if(len>duration()){const d=Math.ceil(len);addLen(d);$('length').value=d;$('length').dispatchEvent(new Event('change'))}
+ modal.close();muted=false;$('voice').selectedIndex=2;setTrack(f);seek(0);note('개인 내레이션 적용 · '+len.toFixed(1)+'초');toast('내레이션을 적용했어.')
+ }
+}
+})()
+</script></html>
 
 
 
