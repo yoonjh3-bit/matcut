@@ -2161,12 +2161,12 @@ $('private52').onclick=()=>{
  if(i>=0)selected.push(i)
  }
  let result=''
- if(name&&dish&&s.includes(dish)&&ok(intro)&&(!selected.length||limit<=6))result=intro
+ if(name&&dish&&s.includes(dish)&&ok(intro)&&limit<=6)result=intro
  if(!result){
  for(let i=0;i<lines.length;i++)if(!selected.includes(i)&&ok([...selected,i].map(j=>lines[j]).join('\n')))selected.push(i)
  result=selected.sort((a,b)=>a-b).map(i=>lines[i]).join('\n')
  }
- if(!ok(result)){hint.textContent+=' · 한 문장을 더 짧게 써 줘.';return}
+ if(!result&&name&&dish&&s.includes(dish)&&ok(intro))result=intro; if(!ok(result)){hint.textContent+=' · 한 문장을 더 짧게 써 줘.';return}
  prior=field.value;field.value=result;update()
  }
  undo.onclick=()=>{field.value=prior;prior=null;update()}
