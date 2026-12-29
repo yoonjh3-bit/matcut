@@ -1382,7 +1382,7 @@ picker.onchange=async()=>{const files=Array.from(picker.files);picker.value='';i
  $('launch37').append(b)
 })
 const guide=installGuide
-installGuide=()=>{guide();modal.querySelector('h2').textContent='맛컷 스튜디오 5.2'}
+installGuide=()=>{guide();modal.querySelector('h2').textContent='맛컷 스튜디오 5.3'}
 if(!location.hash&&!sessionStorage.getItem('quickDraft'))showHome()
 })
 
@@ -2125,6 +2125,7 @@ $('private52').onclick=()=>{
  pause()
  popup('개인 내레이션',`<div style="line-height:1.6;word-break:keep-all">
  <b>1　합성할 대본 준비</b><p>음성용 문장만 수정해. 자막과 원본 대본은 유지돼.</p>
+ <div style="padding:12px;border-radius:14px;background:#fff2df;color:#352010;margin-bottom:10px"><b id="hint53" role="status"></b><div class="row wrap" style="margin:8px 0"><button id="fit53">영상에 맞게 줄이기</button><button id="undo53">줄이기 취소</button></div><small>보통 속도 기준 추정치야. 문장을 골라 줄이거나 상호와 메뉴로 요약해. 실제 길이는 음성에 따라 달라져.</small></div>
  <textarea id="text52" aria-label="개인 내레이션 대본" rows="5" style="width:100%;font-size:16px"></textarea>
  <div class="row wrap"><button id="talk52">대화체</button><button id="raw52">원래 대본</button><button id="copy52">복사</button><span id="count52"></span></div>
  <button class="wide primary" id="export52">대본 TXT 저장</button>
@@ -2137,7 +2138,38 @@ $('private52').onclick=()=>{
  <p id="status52" role="status"></p>
  <button hidden class="wide primary" id="apply52">영상에 적용</button></div>`)
  const field=$('text52'),out=$('status52'),player=$('player52'),apply=$('apply52'),input=$('file52')
- const update=()=>{const n=field.value.trim().length;$('count52').textContent=n+' / 300자';$('export52').disabled=!n||n>300}
+ const limit=duration(),fit=$('fit53'),undo=$('undo53'),hint=$('hint53')
+ let prior=null
+ const seconds=s=>Math.ceil(((s.match(/[\p{L}\p{N}]/gu)||[]).length/4.6+(s.match(/[.!?。！？]+(?=\s|$)|\n+/g)||[]).length*.32+(s.match(/[,，]/g)||[]).length*.16)*10)/10
+ const update=()=>{
+ const s=field.value.trim(),n=s.length,t=seconds(s)
+ $('count52').textContent=n+' / 300자'
+ $('export52').disabled=!n||n>300
+ hint.textContent='예상 '+t.toFixed(1)+'초 · 영상 '+limit+'초'+(t>limit?' · 약 '+(t-limit).toFixed(1)+'초 초과':'')
+ fit.disabled=t<=limit&&n<=300
+ undo.disabled=prior===null
+ $('copy52').textContent='복사'
+ }
+ fit.onclick=()=>{
+ const s=field.value.trim(),[name,menu]=values(),dish=menu.split(/[,，]/)[0].trim()
+ const ok=x=>x&&seconds(x)<=limit&&x.length<=300
+ const lines=s.split(/\n+|(?<=[.!?。！？])\s+/).filter(Boolean)
+ const intro=[name,dish].filter(Boolean).join(', ')+'.'
+ const selected=[]
+ if(name&&s.includes(name)) {
+ const i=lines.findIndex(x=>x.includes(name)&&ok(x))
+ if(i>=0)selected.push(i)
+ }
+ let result=''
+ if(name&&dish&&s.includes(dish)&&ok(intro)&&(!selected.length||limit<=6))result=intro
+ if(!result){
+ for(let i=0;i<lines.length;i++)if(!selected.includes(i)&&ok([...selected,i].map(j=>lines[j]).join('\n')))selected.push(i)
+ result=selected.sort((a,b)=>a-b).map(i=>lines[i]).join('\n')
+ }
+ if(!ok(result)){hint.textContent+=' · 한 문장을 더 짧게 써 줘.';return}
+ prior=field.value;field.value=result;update()
+ }
+ undo.onclick=()=>{field.value=prior;prior=null;update()}
  field.value=spoken51(script51().join('\n'));field.oninput=update;update()
  $('talk52').onclick=()=>{field.value=spoken51(script51().join('\n'));update()}
  $('raw52').onclick=()=>{field.value=data[0].join('\n');update()}
